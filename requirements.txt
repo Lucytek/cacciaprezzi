@@ -1,0 +1,4 @@
+aiohttp>=3.10
+curl_cffi>=0.7
+selectolax>=0.3.27
+pywebpush>=2.0

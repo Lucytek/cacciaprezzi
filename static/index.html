@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cacciaprezzi</title>
+<meta name="description" content="Trova l'offerta migliore tra i negozi online che spediscono in Italia.">
+<meta name="theme-color" content="#0f6e56">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg?v=11" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=11">
+<link rel="stylesheet" href="/style.css?v=11">
+</head>
+<body>
+<header class="top">
+  <h1 id="page-title">Cerca</h1>
+</header>
+
+<main>
+  <section id="view-login" class="view" hidden>
+    <form id="login-form" class="card" novalidate>
+      <h2>Accedi</h2>
+      <input id="login-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nome utente" aria-label="Nome utente" style="margin-bottom:8px">
+      <input id="login-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+      <div class="err" id="login-err"></div>
+      <button class="primary" type="submit" style="width:100%;margin-top:10px">Accedi</button>
+    </form>
+  </section>
+
+  <section id="view-cerca" class="view" hidden>
+    <form id="search-form" class="search" role="search">
+      <input id="q" type="search" name="q" placeholder="Crucial P310 2TB" autocomplete="off" enterkeyhint="search" aria-label="Cosa vuoi comprare?">
+      <button type="submit" class="primary">Cerca</button>
+    </form>
+    <div id="recent" class="chips"></div>
+    <div id="results"></div>
+  </section>
+
+  <section id="view-lista" class="view" hidden>
+    <div id="wishlist"></div>
+  </section>
+
+  <section id="view-impostazioni" class="view" hidden>
+    <div class="card">
+      <h2>Notifiche</h2>
+      <p class="muted" id="push-status">Controllo in corso…</p>
+      <div class="row gap">
+        <button id="push-enable" class="primary">Attiva notifiche</button>
+        <button id="push-test">Prova</button>
+      </div>
+      <p class="muted small" id="ios-hint" hidden>Su iPhone le notifiche funzionano solo se apri l'app dall'icona sulla schermata Home (Condividi → Aggiungi a schermata Home).</p>
+    </div>
+    <div class="card">
+      <h2>Come funziona</h2>
+      <p class="small">Cerca il tuo prodotto nella barra di ricerca: ti viene proposta l'offerta più conveniente attualmente sul mercato.</p>
+      <p class="small">Nella lista desideri puoi aggiungere i tuoi prodotti: vengono ricontrollati in automatico. Attiva le notifiche per sapere quando il prezzo si abbassa ancora.</p>
+    </div>
+    <div class="card" id="server-card" hidden>
+      <h2>Server</h2>
+      <p class="small muted" id="health">—</p>
+    </div>
+    <div class="card">
+      <h2>Account</h2>
+      <p class="small muted" id="account-name"></p>
+      <button id="logout">Esci da questo dispositivo</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Sezioni">
+  <a href="#cerca" data-view="cerca" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Cerca</span></a>
+  <a href="#lista" data-view="lista" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Desideri</span></a>
+  <a href="#impostazioni" data-view="impostazioni" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span></a>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js?v=11" defer></script>
+</body>
+</html>

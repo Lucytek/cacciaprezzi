@@ -1,0 +1,15 @@
+# Dati personali: database, chiavi delle notifiche, account
+data/
+*.db
+*.db-shm
+*.db-wal
+*.pem
+
+# Appunti personali con indirizzi del server
+LEGGIMI.md
+
+# File generati
+venv/
+.venv/
+__pycache__/
+*.pyc

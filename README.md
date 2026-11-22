@@ -1,0 +1,113 @@
+<p align="center">
+  <img src="docs/images/logo.png" alt="Logo di Cacciaprezzi" width="128">
+</p>
+
+<h1 align="center">Cacciaprezzi</h1>
+
+<p align="center">Trova l'offerta migliore tra i negozi online che spediscono in Italia, con storico prezzi e avvisi sul telefono</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lucytek/cacciaprezzi?style=flat-square" alt="Licenza MIT"></a>
+  <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12+">
+  <img src="https://img.shields.io/badge/app-PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="Progressive Web App">
+  <img src="https://img.shields.io/badge/self--hosted-Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Self-hosted su Linux">
+</p>
+
+<p align="center">
+  <a href="#vetrina">Vetrina</a> ·
+  <a href="#funzionalità">Funzionalità</a> ·
+  <a href="#installazione">Installazione</a> ·
+  <a href="#gestione">Gestione</a> ·
+  <a href="#sviluppo">Sviluppo</a> ·
+  <a href="#licenza">Licenza</a>
+</p>
+
+> [!NOTE]
+> Progetto personale, pensato per girare su un piccolo server di casa e aprirsi dal telefono. Legge pagine pubbliche dei negozi: usalo per uso personale e nel rispetto delle condizioni d'uso dei siti.
+
+## Vetrina
+
+<p align="center">
+  <img src="docs/images/ricerca.png" alt="Risultati di una ricerca con prezzo finale, negozio e punteggio" width="32%">
+  <img src="docs/images/storico.png" alt="Storico prezzi e consiglio compra o aspetta" width="32%">
+  <img src="docs/images/desideri.png" alt="Lista desideri con prezzo obiettivo" width="32%">
+</p>
+
+Da sinistra: i risultati di una ricerca, lo storico prezzi con il consiglio e la lista desideri.
+
+## Funzionalità
+
+| Funzione | Cosa fa |
+|---|---|
+| Confronto prezzi | Legge Idealo (decine di negozi) e i negozi che pubblicano dati strutturati (MediaWorld, PC Componentes, Conrad, Kaufland…) |
+| Prezzo finale reale | Prezzo con spedizione per l'Italia e IVA inclusa; segnala i negozi UE ed extra UE (possibile dogana) |
+| Risultati puliti | Esclude usato, ricondizionato e accessori, a meno che non li cerchi esplicitamente |
+| Punteggio | Prezzo 66%, affidabilità del negozio 18%, provenienza 10%, spedizione nota 6% |
+| Compra o aspetta | Storico prezzi e consiglio basato sul calendario italiano (Black Friday, saldi, Prime Day…) |
+| Codici sconto | Codici trovati online, da provare alla cassa (non verificati) |
+| Lista desideri | Controllo automatico ogni 6 ore e notifica push quando il prezzo scende o raggiunge l'obiettivo |
+| Più utenti | Ogni account ha la sua lista desideri e le sue notifiche; gli amministratori gestiscono il server |
+| Leggera | Circa 50–90 MB di RAM, processore fermo quando non cerchi |
+
+## Installazione
+
+Testato su **Ubuntu 26.04**, con [Tailscale](https://tailscale.com) per aprire l'app dal telefono in HTTPS.
+
+1. Clona il repo e crea l'ambiente Python:
+   ```sh
+   git clone https://github.com/Lucytek/cacciaprezzi.git ~/prezzi && cd ~/prezzi
+   python3 -m venv venv
+   ```
+2. Nel pannello di Tailscale, in **DNS**, attiva **HTTPS Certificates**.
+3. Installa il servizio (dipendenze, icone, servizio systemd e HTTPS dentro Tailscale):
+   ```sh
+   sudo bash installa-servizio.sh
+   ```
+4. Sul telefono, con Tailscale attivo, apri `https://<nome-del-server>.<tua-tailnet>.ts.net` → **Aggiungi a schermata Home** → Impostazioni → **Attiva notifiche**.
+
+### Accesso da internet senza Tailscale (facoltativo)
+
+```sh
+sudo bash attiva-funnel.sh
+```
+
+Chiede una password per l'app (almeno 10 caratteri), verifica che le API siano protette e solo dopo attiva Tailscale Funnel. Protezioni incluse: sessione di 90 giorni con cookie sicuro, blocco di 15 minuti dopo 5 password sbagliate, richieste da altri siti rifiutate.
+
+Per tornare solo privato:
+
+```sh
+sudo tailscale funnel reset && sudo tailscale serve --bg --https=443 http://127.0.0.1:8787
+```
+
+## Gestione
+
+| Cosa | Comando |
+|---|---|
+| Stato | `systemctl status cacciaprezzi` |
+| Log | `journalctl -u cacciaprezzi -n 50` |
+| Riavvio dopo modifiche | `sudo systemctl restart cacciaprezzi` |
+| Account | `./venv/bin/python -m app.utenti elenco \| aggiungi NOME [--admin] \| password NOME \| elimina NOME` |
+| Rinominare il server in Tailscale | `sudo bash rinomina.sh NUOVO_NOME` |
+
+Opzioni del servizio: `CHECK_HOURS` (ogni quante ore ricontrollare la lista desideri), `NOTIFY_WEBHOOK` (inoltro facoltativo delle notifiche, per esempio verso n8n), `HOST` e `PORT`.
+
+I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte del repo.
+
+## Sviluppo
+
+| Percorso | Ruolo |
+|---|---|
+| `app/main.py` | Server web, API e controllo periodico della lista desideri |
+| `app/search.py` | Lettura dei negozi e calcolo del punteggio |
+| `app/advice.py` | Consiglio "compra o aspetta" in base a storico e calendario |
+| `app/db.py` | Database SQLite (storico e liste) |
+| `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |
+| `app/push.py` | Notifiche push (Web Push) e webhook |
+| `static/` | Interfaccia web installabile (PWA) |
+| `tools/make_icons.py` | Genera le icone dell'app |
+
+**Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search.py`.
+
+## Licenza
+
+[MIT](LICENSE). Realizzato da [Lucytek](https://github.com/Lucytek).
