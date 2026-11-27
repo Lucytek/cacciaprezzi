@@ -1,5 +1,5 @@
-const CACHE = "cacciaprezzi-v11";
-const SHELL = ["/", "/style.css?v=11", "/app.js?v=11", "/manifest.webmanifest", "/icons/icon.svg?v=11", "/icons/icon-192.png?v=11"];
+const CACHE = "cacciaprezzi-v12";
+const SHELL = ["/", "/style.css?v=12", "/app.js?v=12", "/manifest.webmanifest", "/icons/icon.svg?v=12", "/icons/icon-192.png?v=12"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,7 +25,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch { d = { title: "Cacciaprezzi", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Cacciaprezzi", {
-    body: d.body || "", icon: "/icons/icon-192.png?v=11", badge: "/icons/icon-192.png?v=11",
+    body: d.body || "", icon: "/icons/icon-192.png?v=12", badge: "/icons/icon-192.png?v=12",
     data: { url: d.url || "/" }, tag: d.url || "prezzi",
   }));
 });

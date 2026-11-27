@@ -90,7 +90,7 @@ def query_key(q):
     return " ".join(sorted(set(tokens(q))))
 
 
-VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "fe", "neo", "slim", "xl"}
+VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "fe", "neo", "slim", "xl", "super", "ti"}
 STOP = {"con", "per", "della", "delle", "dello", "the", "and", "and", "nuovo", "nuova", "originale"}
 
 
@@ -742,6 +742,17 @@ def parse_tracciaprezzo(html):
     return [by_day[k] for k in sorted(by_day)]
 
 
+def same_product(q, text):
+    """Abbinamento severo per lo storico: devono esserci TUTTE le parole significative
+    (marca compresa), non solo la maggior parte. Evita che "Monster energy drink" diventi "Red Bull energy drink"."""
+    if not relevant(q, text):
+        return False
+    tt = set(tokens(text))
+    joined = "".join(tokens(text))
+    words = [t for t in tokens(q) if len(t) > 2 and t not in STOP and not re.search(r"\d", t)]
+    return all(t in tt or t in joined for t in words)
+
+
 async def find_tracciaprezzo(q):
     """(URL della pagina tracciaprezzo.it del prodotto o None, motori raggiungibili)."""
     reached_any = False
@@ -752,7 +763,7 @@ async def find_tracciaprezzo(q):
             reached_any = reached_any or reached
             for r in results:
                 u = r["url"]
-                if domain(u) == "tracciaprezzo.it" and "/p/" in u and relevant(q, r["title"] + " " + u.replace("-", " ")):
+                if domain(u) == "tracciaprezzo.it" and "/p/" in u and same_product(q, r["title"] + " " + u.replace("-", " ")):
                     return u.split("#")[0].split("?")[0], True
     # Un "non trovato" vale solo se ha risposto DuckDuckGo: Bing da solo non sa cercare dentro un sito.
     return None, reached_any and time.time() >= _ddg_pause_until

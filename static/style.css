@@ -65,6 +65,14 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .target-form{display:flex;gap:8px;margin-top:10px}
 .target-form input{min-height:40px}
 .err{color:var(--bad);font-size:13px;margin-top:4px}
+.modal-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--safe-b))}
+@media (min-width:600px){.modal-bg{align-items:center}}
+.modal{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 18px 18px;max-width:480px;width:100%;max-height:85vh;overflow:auto;animation:pop .2s ease-out}
+@keyframes pop{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:10px 40px 6px 0}
+.modal-x{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;background:var(--bg)}
+.modal-x svg{width:20px;height:20px;fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round}
+.notes-list{padding-left:18px;margin:10px 0 16px;display:flex;flex-direction:column;gap:8px}
 .trendbox{border-top:1px solid var(--border);margin-top:10px;padding-top:10px}
 .chips.period{margin-bottom:6px}
 button.small.on{background:var(--accent-bg);color:var(--accent-text);border-color:transparent}

@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS users(
   is_admin INTEGER DEFAULT 0, created INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, created INTEGER, expires INTEGER, ua TEXT);
 """)
+if "notes_seen" not in [r["name"] for r in _c.execute("PRAGMA table_info(users)")]:
+    _c.execute("ALTER TABLE users ADD COLUMN notes_seen TEXT")  # ultima versione delle note già letta
 if "user_id" not in [r["name"] for r in _c.execute("PRAGMA table_info(sessions)")]:
     _c.execute("DELETE FROM sessions")  # sessioni senza utente: si rifà l'accesso
     _c.execute("ALTER TABLE sessions ADD COLUMN user_id INTEGER")
@@ -67,8 +69,13 @@ def valid_name(name):
 
 
 def get_user(uid):
-    r = _c.execute("SELECT id,username,is_admin FROM users WHERE id=?", (uid,)).fetchone()
+    r = _c.execute("SELECT id,username,is_admin,notes_seen FROM users WHERE id=?", (uid,)).fetchone()
     return dict(r) if r else None
+
+
+def set_notes_seen(uid, version):
+    _c.execute("UPDATE users SET notes_seen=? WHERE id=?", (version, uid))
+    _c.commit()
 
 
 def find_user(name):

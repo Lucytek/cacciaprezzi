@@ -305,11 +305,22 @@ async def scheduler(app):
 PUBLIC_API = {"/api/login", "/api/auth"}
 
 
+APP_VERSION = "1.1"
+
+
 async def api_auth(req):
     u = auth.session_user(req.cookies.get(auth.COOKIE))
     return web.json_response({"logged": bool(u), "configured": auth.is_configured(),
                               "username": u["username"] if u else None,
-                              "is_admin": bool(u and u["is_admin"])})
+                              "is_admin": bool(u and u["is_admin"]),
+                              "version": APP_VERSION,
+                              "show_notes": bool(u) and u.get("notes_seen") != APP_VERSION})
+
+
+async def api_notes_seen(req):
+    """Le note di aggiornamento si mostrano una sola volta per utente (su qualsiasi dispositivo)."""
+    auth.set_notes_seen(me(req)["id"], APP_VERSION)
+    return web.json_response({"ok": True})
 
 
 async def api_login(req):
@@ -332,7 +343,8 @@ async def api_login(req):
         return web.json_response({"error": "Nome utente o password errati."}, status=401)
     auth.clear_fails(ip)
     token = auth.new_session(user["id"], req.headers.get("User-Agent", ""))
-    resp = web.json_response({"ok": True, "username": user["username"], "is_admin": bool(user["is_admin"])})
+    resp = web.json_response({"ok": True, "username": user["username"], "is_admin": bool(user["is_admin"]),
+                              "version": APP_VERSION, "show_notes": user.get("notes_seen") != APP_VERSION})
     resp.set_cookie(auth.COOKIE, token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
                     secure=True, samesite="Strict", path="/")
     return resp
@@ -388,6 +400,7 @@ def make_app():
         web.get("/api/auth", api_auth),
         web.post("/api/login", api_login),
         web.post("/api/logout", api_logout),
+        web.post("/api/notes/seen", api_notes_seen),
         web.get("/api/search", api_search),
         web.get("/api/coupons", api_coupons),
         web.get("/api/wishlist", api_wish_list),
