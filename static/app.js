@@ -207,6 +207,24 @@ function bindOptions(r) {
   });
 }
 
+// Riquadro "Controllo AI": cosa ha verificato e scartato l'AI locale del server.
+function aiNote(a) {
+  if (!a) return "";
+  const icon = `<svg aria-hidden="true" viewBox="0 0 24 24" class="ai-ico"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>`;
+  if (a.status === "occupato" || a.status === "non_disponibile") {
+    return `<div class="ai-note muted small">${icon}<span>Controllo AI non disponibile in questo momento: risultati filtrati con le regole normali.</span></div>`;
+  }
+  if (!a.removed || !a.removed.length) {
+    return a.checked ? `<div class="ai-note small">${icon}<span>Controllo AI: ${a.checked} ${a.checked === 1 ? "offerta dubbia verificata" : "offerte dubbie verificate"}, sono il prodotto cercato.</span></div>` : "";
+  }
+  const n = a.removed.length;
+  return `<details class="ai-note small">
+    <summary>${icon}<span>Controllo AI: ${n === 1 ? "esclusa 1 offerta" : `escluse ${n} offerte`} che non ${n === 1 ? "era" : "erano"} il prodotto cercato</span></summary>
+    ${a.removed.map(x => `<div class="ai-removed"><span>${esc(x.title)}</span><span class="muted">${esc(x.shop)} · ${eur(x.total)}</span></div>`).join("")}
+    <div class="muted" style="margin-top:6px">L'AI gira sul tuo server: confronta marca, modello, variante e capacità. Può sbagliare, soprattutto con titoli molto generici.</div>
+  </details>`;
+}
+
 function renderResults() {
   const r = current, box = $("#results");
   const opts = r.options || [];
@@ -250,6 +268,7 @@ function renderResults() {
       </div>
       <div id="wish-form"></div>
     </div>
+    ${aiNote(r.ai)}
     ${r.history && r.history.length > 1 ? `<div class="card"><h3>Andamento prezzo</h3>${sparkline(r.history)}
       <div class="small muted">Minimo ${eur(adv.min)} · media ${eur(adv.avg)} · ${adv.points} rilevamenti</div></div>` : ""}
     ${evs.length ? `<div class="card small">${evs.map(e => `<div>${esc(e.name)}: ${e.days === 0 ? "oggi" : `tra ${e.days} giorni`}</div>`).join("")}</div>` : ""}
@@ -565,7 +584,8 @@ async function loadSettings() {
   if (!me.is_admin) return;
   try {
     const h = await api("/api/health");
-    $("#health").textContent = `Attivo · RAM massima usata ${h.max_ram_mb} MB · ${h.users} account · ${h.wishlist} prodotti seguiti in totale · controllo ogni ${h.check_hours} ore`;
+    const aiTxt = !h.ai ? "" : !h.ai.enabled ? " · Controllo AI spento" : h.ai.ok ? ` · Controllo AI attivo (${h.ai.model})` : ` · Controllo AI non raggiungibile (${h.ai.model})`;
+    $("#health").textContent = `Attivo · RAM massima usata ${h.max_ram_mb} MB · ${h.users} account · ${h.wishlist} prodotti seguiti in totale · controllo ogni ${h.check_hours} ore${aiTxt}`;
   } catch { $("#health").textContent = "Server non raggiungibile"; }
 }
 

@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg?v=12" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=12">
-<link rel="stylesheet" href="/style.css?v=12">
+<link rel="icon" href="/icons/icon.svg?v=13" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=13">
+<link rel="stylesheet" href="/style.css?v=13">
 </head>
 <body>
 <header class="top">
@@ -66,7 +66,7 @@
     <div class="card">
       <h2>Account</h2>
       <p class="small muted" id="account-name"></p>
-      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.1</span> · <a href="#" id="notes-open">Novità</a></p>
+      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.2</span> · <a href="#" id="notes-open">Novità</a></p>
       <button id="logout">Esci da questo dispositivo</button>
     </div>
   </section>
@@ -83,21 +83,21 @@
     <button class="modal-x" id="notes-x" aria-label="Chiudi le novità">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="badge good">Versione <span class="notes-ver">1.1</span></div>
+    <div class="badge good">Versione <span class="notes-ver">1.2</span></div>
     <h2 id="notes-title">Novità di questa versione</h2>
-    <p class="small">Abbiamo aggiornato Cacciaprezzi: <b>la ricerca è più precisa</b> e trova più facilmente il prodotto giusto al prezzo migliore.</p>
+    <p class="small">Cacciaprezzi ora usa un'<b>intelligenza artificiale</b> che gira sul nostro server per controllare i risultati: meno offerte sbagliate tra quelle che vedi.</p>
     <ul class="notes-list small">
-      <li><b>Ricerca più precisa:</b> marca, modello e variante (Pro, Plus, Super, Ti…) devono coincidere, niente più modelli simili scambiati per quello cercato.</li>
-      <li><b>Ricerche generiche:</b> se scrivi ad esempio “RAM DDR5” ti proponiamo i modelli tra cui scegliere.</li>
-      <li><b>Ordina per prezzo:</b> dal più basso o dal più alto, la scelta viene ricordata.</li>
-      <li><b>Andamento del prezzo:</b> nella lista desideri vedi l'oscillazione a 30 giorni, 6 mesi e 1 anno, con lo storico Amazon.it quando disponibile.</li>
-      <li><b>Codici sconto</b> con la data dell'ultimo utilizzo riuscito e <b>avvisi</b> sulle offerte troppo basse per essere vere.</li>
+      <li><b>Controllo AI dei risultati:</b> le offerte dubbie vengono verificate una per una. Vengono escluse quelle di un altro modello o variante (es. 4080 invece di 4080 Super), con capacità diversa, accessori, bundle, usato o ricondizionato.</li>
+      <li><b>Sai sempre cosa è stato escluso:</b> sotto la migliore offerta trovi il riquadro “Controllo AI”; toccalo per vedere le offerte scartate.</li>
+      <li><b>Codici produttore riconosciuti:</b> un'offerta scritta solo con il codice del prodotto (es. MZ-V9S2T0BW) ora viene tenuta.</li>
+      <li><b>Lista desideri più affidabile:</b> il controllo vale anche per i ricontrolli automatici, quindi niente avvisi di calo prezzo per prodotti sbagliati.</li>
+      <li><b>Privacy:</b> l'AI lavora sul nostro server, nessun dato viene inviato a servizi esterni.</li>
     </ul>
     <button class="primary" id="notes-ok" style="width:100%">Ho capito</button>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/app.js?v=12" defer></script>
+<script src="/app.js?v=13" defer></script>
 </body>
 </html>

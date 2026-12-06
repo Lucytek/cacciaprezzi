@@ -10,7 +10,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import advice, auth, db, push, search
+from . import advice, ai, auth, db, push, search
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -241,7 +241,7 @@ async def api_health(req):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     return web.json_response({"ok": True, "max_ram_mb": rss, "cache": len(_cache),
                               "wishlist": db.wish_count(), "users": len(auth.list_users()),
-                              "check_hours": CHECK_HOURS})
+                              "check_hours": CHECK_HOURS, "ai": await ai.status()})
 
 
 # ---------- controllo periodico lista desideri ----------
@@ -305,7 +305,7 @@ async def scheduler(app):
 PUBLIC_API = {"/api/login", "/api/auth"}
 
 
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 
 
 async def api_auth(req):

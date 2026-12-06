@@ -6,12 +6,15 @@ con impronta di Chrome (curl_cffi) e parser HTML in C (lexbor).
 import asyncio
 import base64
 import json
+import os
 import re
 import time
 import urllib.parse
 
 from curl_cffi.requests import AsyncSession
 from selectolax.lexbor import LexborHTMLParser as HTML
+
+from . import ai
 
 HEADERS = {"Accept-Language": "it-IT,it;q=0.9,en;q=0.5"}
 TIMEOUT = 15
@@ -673,16 +676,20 @@ async def search(q, url=None):
         elif page["source"] == "idealo" or not products:
             products.append({**page, "name": kept[0]["title"]} if page["source"] != "idealo" else page)
         offers.extend(kept)
+    options = build_options(q, cat_lists, exclude=[p["url"] for p in products])
+    # Ricerca generica (es. "ssd 2tb"): le offerte sono di prodotti diversi, meglio far scegliere un modello.
+    generic = url is None and len(options) >= 3 and (not picks or len({p["name"].lower() for p in products}) != 1)
+    ai_info = None
+    if not generic and offers:
+        # Prima di togliere i doppioni: un'offerta sbagliata più economica non deve nascondere quella giusta.
+        offers, ai_info = await ai_filter(q, offers, AI_SEARCH_TIMEOUT)
     offers = score_offers(dedupe(offers, want_used))
     offers.sort(key=lambda o: -o["score"])
     main = max(products, key=lambda p: (p["url"] == url, p["source"] == "idealo", p.get("rating_count") or 0), default=None)
     shops = sorted({o["shop"] for o in offers})
-    options = build_options(q, cat_lists, exclude=[p["url"] for p in products])
-    # Ricerca generica (es. "ssd 2tb"): le offerte sono di prodotti diversi, meglio far scegliere un modello.
-    generic = url is None and len(options) >= 3 and (not picks or len({p["name"].lower() for p in products}) != 1)
     return {
         "query": q, "key": query_key(q), "product": main, "offers": offers,
-        "options": options, "generic": generic,
+        "options": options, "generic": generic, "ai": ai_info,
         "sources": [p["url"] for p in products], "shops_count": len(shops),
         "pages_read": len(urls) + len(cats) + 1, "seconds": round(time.time() - t0, 1),
     }
@@ -696,9 +703,60 @@ async def recheck(urls, q):
     offers = []
     for page, offs in pages:
         if page and (want_used or not is_used(page["name"])) and not is_accessory(q, page["name"]):
-            offers.extend(o for o in offs if keep_offer(q, clean_text(page["name"]), clean_text(o["title"])))
+            for o in offs:
+                o["title"] = clean_text(o["title"])
+            offers.extend(o for o in offs if keep_offer(q, clean_text(page["name"]), o["title"]))
+    if offers:
+        # In background il tempo non conta: l'AI ha più margine. Evita notifiche per offerte sbagliate.
+        offers, _ = await ai_filter(q, offers, AI_BACKGROUND_TIMEOUT)
     offers = score_offers(dedupe(offers, want_used))
     return cheapest_reliable(offers)
+
+
+AI_SEARCH_TIMEOUT = float(os.environ.get("AI_SEARCH_TIMEOUT", "12"))
+AI_BACKGROUND_TIMEOUT = float(os.environ.get("AI_BACKGROUND_TIMEOUT", "90"))
+
+
+_code_re = re.compile(r"\b[A-Za-z0-9][A-Za-z0-9-]{5,24}\b")
+
+
+def product_codes(title):
+    """Codici produttore nel titolo: lettere e cifre insieme, almeno 6 caratteri (es. CT2000P310SSD8, MZ-V9S2T0BW).
+    Esclude capacità e misure come 2000GB o 6000MHz."""
+    out = set()
+    for c in _code_re.findall(title or ""):
+        u = c.upper().strip("-")
+        if not (re.search(r"[A-Z]", u) and re.search(r"\d", u)):
+            continue
+        if re.fullmatch(r"\d+(GB|TB|MB|MHZ|MTS|MT|W|MAH|HZ|MM|CM|ML|GEN\d)", u) or re.fullmatch(r"(DDR|PCIE|GEN|USB)\d.*", u):
+            continue
+        out.add(u.replace("-", ""))
+    return out
+
+
+async def ai_filter(q, offers, timeout):
+    """L'AI locale controlla solo le offerte dubbie (quelle che le regole tengono senza certezza)
+    e scarta quelle che non sono il prodotto cercato. Se l'AI non risponde, restano le regole."""
+    info = {"status": "ok", "checked": 0, "removed": []}
+    sure = [o["title"] for o in offers if same_product(q, o["title"])]
+    # Codici produttore (es. MZ-V9S2T0BW) letti dalle offerte sicure: un titolo che li contiene
+    # è lo stesso prodotto anche se non nomina il modello. L'AI questi codici non li conosce.
+    codes = {c for t in sure for c in product_codes(t)}
+    dubious = list(dict.fromkeys(o["title"] for o in offers
+                                 if o["title"] not in sure and not (codes & product_codes(o["title"]))))
+    if not dubious:
+        return offers, info
+    verdicts, status = await ai.verify(q, query_key(q), dubious, timeout, known_codes=sorted(codes)[:6])
+    info["status"] = status
+    info["checked"] = sum(1 for t in dubious if t in verdicts)
+    kept = [o for o in offers if verdicts.get(o["title"]) is not False]
+    if not kept:
+        # Se l'AI scartasse tutto è più probabile che abbia frainteso la ricerca: teniamo le regole.
+        info["status"] = "ignorato"
+        return offers, info
+    info["removed"] = [{"shop": clean_shop(o["shop"]), "title": o["title"][:120], "total": o["total"]}
+                       for o in offers if verdicts.get(o["title"]) is False]
+    return kept, info
 
 
 def cheapest_reliable(offers):

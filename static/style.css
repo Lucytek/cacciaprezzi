@@ -65,6 +65,12 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .target-form{display:flex;gap:8px;margin-top:10px}
 .target-form input{min-height:40px}
 .err{color:var(--bad);font-size:13px;margin-top:4px}
+.ai-note{display:block;background:var(--accent-bg);color:var(--accent-text);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.ai-note.muted{background:var(--card);color:var(--muted);border:1px solid var(--border)}
+div.ai-note{display:flex;gap:8px;align-items:flex-start}
+.ai-note summary{display:flex;gap:8px;align-items:flex-start;cursor:pointer;color:inherit;padding:0;font-size:13px}
+.ai-ico{width:18px;height:18px;flex:none;fill:currentColor;margin-top:1px}
+.ai-removed{display:flex;flex-direction:column;padding:6px 0;border-top:1px solid var(--border);margin-top:6px;color:var(--text)}
 .modal-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--safe-b))}
 @media (min-width:600px){.modal-bg{align-items:center}}
 .modal{position:relative;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 18px 18px;max-width:480px;width:100%;max-height:85vh;overflow:auto;animation:pop .2s ease-out}
