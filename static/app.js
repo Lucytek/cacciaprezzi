@@ -134,7 +134,9 @@ async function runSearch(q, refresh = false, url = null) {
   try {
     current = await api(`/api/search?q=${encodeURIComponent(q)}${url ? "&url=" + encodeURIComponent(url) : ""}${refresh ? "&refresh=1" : ""}`);
     if (!url) {
-      addRecent(q);
+      // Un link Amazon diventa il nome del prodotto: è quello che si salva tra le recenti.
+      if (/https?:\/\//i.test(q) && current.query) $("#q").value = current.query;
+      addRecent(/https?:\/\//i.test(q) ? current.query || q : q);
       renderRecent();
     }
     renderResults();
@@ -254,14 +256,55 @@ function aiNote(a) {
   </details>`;
 }
 
+// Perché una ricerca non ha offerte: riquadro con il motivo, i paesi fuori UE e i siti non leggibili.
+function whyBox(w) {
+  if (!w) return "";
+  const rows = (w.abroad || []).map(c => `<a class="why-row" href="${safeUrl(c.url)}" target="_blank" rel="noopener noreferrer">
+      <span>eBay · ${esc(c.country)} (${c.count})</span><span>da ${eur(c.from)}</span></a>`).join("");
+  return `<div class="why" role="status">
+      <h3>${esc(w.title)}</h3><p>${esc(w.text)}</p>
+      ${rows ? `<div class="why-rows">${rows}</div><div class="why-note">Comprando fuori UE paghi anche IVA (22%) ed eventuale dogana all'arrivo.</div>` : ""}
+    </div>` + whySites(w);
+}
+
+function whySites(w) {
+  const sites = (w && w.elsewhere) || [];
+  if (!sites.length) return "";
+  return `<div class="why-sites">Compare anche su<br>${sites.map(s =>
+      `<a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.site)}</a>`).join("")}
+    <div class="small" style="margin-top:4px">Questi siti non permettono di leggere i prezzi in automatico.</div></div>`;
+}
+
+// Versione breve per la lista desideri.
+function whyLine(w) {
+  if (!w) return `<div class="why-line">Nessun prezzo ancora: al prossimo controllo lo cerco.</div>`;
+  const where = (w.abroad || []).length ? ` (${w.abroad.map(c => c.country).join(", ")})` : "";
+  return `<div class="why-line">Nessun prezzo: ${esc(w.title.charAt(0).toLowerCase() + w.title.slice(1))}${esc(where)}</div>`;
+}
+
 function renderResults() {
   const r = current, box = $("#results");
   const opts = r.options || [];
-  if (!r.offers.length && !opts.length) {
-    box.innerHTML = `<div class="empty">Nessuna offerta trovata per “${esc(r.query)}”.<br>Prova a scrivere marca e modello, ad esempio “Samsung 990 EVO Plus 2TB”.</div>`;
+  if (!r.offers.length) {
+    // Nessuna offerta: si spiega il motivo invece di un semplice "niente".
+    const why = r.why || { title: "Nessuna offerta trovata", text: "Prova a scrivere marca e modello, ad esempio “Samsung 990 EVO Plus 2TB”." };
+    box.innerHTML = whyBox(why) +
+      (r.in_wishlist ? `<div class="small muted" style="margin-bottom:12px">È già nella tua lista desideri: ti avviso quando compare un'offerta.</div>`
+        : `<button id="why-follow" style="width:100%;margin-bottom:12px">Avvisami quando si trova in Italia o nell'UE</button>`) +
+      (opts.length ? sortControl() + optionsBlock(r, `Modelli simili (${opts.length})`) : "");
+    const f = $("#why-follow");
+    if (f) f.addEventListener("click", async () => {
+      f.disabled = true;
+      try {
+        await api("/api/import/add", { method: "POST", body: JSON.stringify({ items: [{ name: r.query }] }) });
+        f.textContent = "Aggiunto alla lista desideri";
+        r.in_wishlist = true;
+      } catch (err) { toast(err.message); f.disabled = false; }
+    });
+    if (opts.length) { bindOptions(r); bindSort(); }
     return;
   }
-  if (!r.offers.length || r.generic) {
+  if (r.generic) {
     // Ricerca generica: prima si sceglie il modello.
     box.innerHTML = sortControl() + optionsBlock(r, `Scegli un modello (${opts.length})`) +
       (r.offers.length ? `<details class="card"><summary>Offerte trovate per prodotti diversi (${r.offers.length})</summary>${sorted(r.offers).map(offerRow).join("")}</details>` : "");
@@ -297,6 +340,7 @@ function renderResults() {
       </div>
       <div id="wish-form"></div>
     </div>
+    ${r.fallback ? `<div class="ai-note muted small">Con il nome completo non c'erano offerte: questi risultati sono per “${esc(r.fallback)}”. Controlla che sia il prodotto giusto.</div>` : ""}
     ${aiNote(r.ai)}
     ${r.history && r.history.length > 1 ? `<div class="card"><h3>Andamento prezzo</h3>${sparkline(r.history)}
       <div class="small muted">Minimo ${eur(adv.min)} · media ${eur(adv.avg)} · ${adv.points} rilevamenti</div></div>` : ""}
@@ -396,8 +440,8 @@ async function loadWishlist() {
           ${w.image ? `<img src="${safeUrl(w.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
           <div style="flex:1;min-width:0">
             <h3>${esc(w.title)}</h3>
-            <div class="row between"><span class="price">${eur(w.last_price)}</span>
-              ${diff < -0.009 ? `<span class="badge good">−${eur(-diff)}</span>` : diff > 0.009 ? `<span class="badge bad">+${eur(diff)}</span>` : `<span class="badge">invariato</span>`}</div>
+            ${w.last_price == null ? whyLine(w.why) : `<div class="row between"><span class="price">${eur(w.last_price)}</span>
+              ${diff < -0.009 ? `<span class="badge good">−${eur(-diff)}</span>` : diff > 0.009 ? `<span class="badge bad">+${eur(diff)}</span>` : `<span class="badge">invariato</span>`}</div>`}
             <div class="small muted">${esc(w.best_shop || "")}${w.target != null ? ` · obiettivo ${eur(w.target)}` : ""}${hit ? " · obiettivo raggiunto" : ""}</div>
           </div>
         </div>
@@ -603,7 +647,7 @@ $("#wishlist").addEventListener("click", async e => {
     b.disabled = true; b.textContent = "Aggiorno…";
     try {
       const r = await api(`/api/wishlist/${id}/check`, { method: "POST" });
-      toast(r.price != null ? `Prezzo attuale ${eur(r.price)}${r.notified ? " · notifica inviata" : ""}` : "Nessuna offerta trovata ora");
+      toast(r.price != null ? `Prezzo attuale ${eur(r.price)}${r.notified ? " · notifica inviata" : ""}` : r.why ? r.why.title : "Nessuna offerta trovata ora");
       loadWishlist();
     } catch (err) { toast(err.message); b.disabled = false; b.textContent = "Aggiorna ora"; }
   } else if (b.dataset.act === "del") {

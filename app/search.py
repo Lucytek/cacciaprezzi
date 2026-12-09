@@ -28,7 +28,9 @@ BLOCKED = ("trovaprezzi.it", "amazon.", "ebay.", "euronics.it", "eprice.it", "ke
 # Siti che non vendono (recensioni, forum, social, video).
 NOT_SHOPS = ("youtube.", "reddit.", "facebook.", "instagram.", "tiktok.", "wikipedia.",
              "twitter.", "x.com", "hwupgrade.", "tomshw.", "dday.it", "pinterest.", "duckduckgo.",
-             "bing.com", "aranzulla.", "fanpage.", "subito.it", "/magazine/")
+             "bing.com", "aranzulla.", "fanpage.", "subito.it", "/magazine/",
+             # Siti all'ingrosso per aziende: prezzi per grandi quantità, non per chi compra un pezzo.
+             "alibaba.", "made-in-china.", "globalsources.", "dhgate.")
 EXTRA_EU = ("aliexpress.", "temu.", "shein.", "banggood.", "wish.com", "dhgate.",
             "gearbest.", "geekbuying.", "tomtop.")
 EU_TLD = (".de", ".fr", ".es", ".nl", ".be", ".at", ".pt", ".ie", ".pl", ".se", ".dk",
@@ -121,6 +123,40 @@ def variant_conflict(qt, title):
         if t in extra and any(tl[j] in anchors for j in range(max(0, i - 2), i)):
             return True
     return False
+
+
+UNIT_WORDS = {"tazze", "tazza", "cups", "cup", "pezzi", "pz", "pcs", "pack"}
+
+
+def extra_words(query, name):
+    """Quante parole ha il nome in più rispetto alla ricerca: a parità di pertinenza si preferisce
+    il modello base ("Moka Express 3") alle edizioni speciali ("Moka Express Stranger Things 3 tazze")."""
+    # Contano solo le parole senza cifre (nomi di edizione, colori): "2280" o "MZ-V9V2T0BW" sono dati tecnici.
+    qt = set(tokens(query))
+    return sum(1 for t in tokens(name)
+               if t not in qt and t not in STOP and t not in UNIT_WORDS and not re.search(r"\d", t))
+
+
+def short_query(q):
+    """Marca + parole con numeri ("Nifeliz 1225 Set costruzione locomotive" -> "Nifeliz 1225"):
+    si usa quando il nome completo non trova offerte (es. negozi esteri che descrivono il prodotto in altre lingue).
+    None se non c'è un modello con numeri o se il nome è già corto."""
+    words = q.split()
+    tech = [w for w in words[1:] if re.search(r"\d", w)]
+    # Serve un vero codice di modello (es. 1225, P310, 75382): non bastano "3", "3S" o una capacità come "2TB".
+    unit = re.compile(r"^\d+([.,]\d+)?(tb|gb|mb|w|mah|mm|cm|ml|l|kg|g|pz|pcs|pezzi|v|hz)?$", re.I)
+    model = [w for w in tech if len(re.sub(r"\W", "", w)) >= 3 and not (unit.match(w) and not w.isdigit())]
+    if not model or len(words) <= len(tech) + 1:
+        return None
+    return " ".join([words[0]] + tech)
+
+
+def mentions(query, title):
+    """Il titolo parla dello stesso prodotto: marca (prima parola) e tutti i numeri di modello.
+    Più permissivo di relevant(): serve solo a dire su quali altri siti compare il prodotto."""
+    qt, tt = tokens(query), set(tokens(title))
+    tech = [t for t in qt if re.search(r"\d", t)]
+    return bool(qt) and qt[0] in tt and (all(t in tt for t in tech) if tech else relevant(query, title))
 
 
 def relevant(query, title):
@@ -327,17 +363,27 @@ async def idealo_search(session, q):
     return []
 
 
-async def discover(session, q, titles=None):
+async def discover(session, q, titles=None, info=None):
     """Pagine da leggere trovate col motore di ricerca. Se si passa un dizionario `titles`,
     viene riempito con il titolo del risultato di ogni pagina: spesso contiene il codice del prodotto
-    che la pagina stessa non riporta nel nome (es. lego.com: "Super Star Destroyer Executor" senza 75457)."""
+    che la pagina stessa non riporta nel nome (es. lego.com: "Super Star Destroyer Executor" senza 75457).
+    Se si passa `info`, riceve "reached" (motori raggiungibili) e "elsewhere": i siti che hanno il prodotto
+    ma non si possono leggere (Amazon, AliExpress…), per spiegare all'utente dove si trova."""
     # Una sola ricerca web, per trovare negozi fuori da Idealo (i motori limitano chi cerca troppo).
-    results = [await web_search(session, f"{q} prezzo")]
+    found, reached = await web_search_ex(session, f"{q} prezzo")
+    results = [found]
+    if info is not None:
+        info["reached"] = reached
+        info["elsewhere"] = []
     seen, urls, cats = set(), [], []
     for lst in results:
         for r in lst:
             u = r["url"].split("#")[0]
             d = domain(u)
+            closed = any(b in d for b in BLOCKED) or any(x in d for x in EXTRA_EU)
+            if info is not None and closed and "ebay." not in d and mentions(q, r.get("title") or "") \
+                    and d not in {e["site"] for e in info["elsewhere"]}:
+                info["elsewhere"].append({"site": d, "url": u})
             if u in seen or any(b in d for b in BLOCKED) or any(n in d or n in u for n in NOT_SHOPS):
                 continue
             seen.add(u)
@@ -692,24 +738,34 @@ async def search(q, url=None):
     url = url if _is_idealo_product(url) else None
     want_used = is_used(q)
     async with new_session() as session:
-        web_titles = {}
-        found, (web_urls, cats), ebay_offers = await asyncio.gather(
-            idealo_search(session, q), discover(session, q, web_titles), ebay.search(q, want_used))
+        web_titles, web_info = {}, {}
+        found, (web_urls, cats), (ebay_offers, ebay_abroad) = await asyncio.gather(
+            idealo_search(session, q), discover(session, q, web_titles, web_info), ebay.search_ex(q, want_used))
         # Modelli Idealo il cui nome corrisponde alla ricerca: le loro pagine danno le offerte dei negozi.
         if url:
             picks = [url]
         else:
-            picks = [o["url"] for o in found
-                     if relevant(q, o["name"]) and not is_accessory(q, o["name"])
-                     and (want_used or not is_used(o["name"]))][:3]
+            good = [o for o in found
+                    if relevant(q, o["name"]) and not is_accessory(q, o["name"])
+                    and (want_used or not is_used(o["name"]))]
+            # Prima i modelli più vicini a quanto cercato (meno parole in più), poi l'ordine di Idealo.
+            good.sort(key=lambda o: extra_words(q, o["name"]))
+            picks = [o["url"] for o in good][:3]
         urls = list(dict.fromkeys(picks + web_urls))[:MAX_PAGES]
         results = await asyncio.gather(*(read_page(session, u) for u in urls),
                                        *(read_category(session, c) for c in cats))
     pages, cat_lists = results[:len(urls)], [found] + list(results[len(urls):])
     products, offers = [], []
+    dropped = {"used": 0, "accessory": 0}  # offerte scartate: servono a spiegare un risultato vuoto
     for page, offs in pages:
         if not page:
             continue
+        for o in offs:
+            if mentions(q, o.get("title") or ""):
+                if is_used(o["title"]) and not want_used:
+                    dropped["used"] += 1
+                elif is_accessory(q, o["title"]):
+                    dropped["accessory"] += 1
         page["name"] = clean_text(page["name"])
         chosen = url is not None and page["url"] == url
         if not chosen and ((is_used(page["name"]) and not want_used) or is_accessory(q, page["name"])):
@@ -738,21 +794,89 @@ async def search(q, url=None):
     options = build_options(q, cat_lists, exclude=[p["url"] for p in products])
     # Ricerca generica (es. "ssd 2tb"): le offerte sono di prodotti diversi, meglio far scegliere un modello.
     generic = url is None and len(options) >= 3 and (not picks or len({p["name"].lower() for p in products}) != 1)
+    for o in ebay_offers:
+        if o not in ebay_kept and mentions(q, o["title"]):
+            if (is_used(o["title"]) or is_used(o.get("condition"))) and not want_used:
+                dropped["used"] += 1
+            elif is_accessory(q, o["title"]):
+                dropped["accessory"] += 1
     ai_info = None
+    before_ai = len(offers)
     if not generic and offers:
         # Prima di togliere i doppioni: un'offerta sbagliata più economica non deve nascondere quella giusta.
         offers, ai_info = await ai_filter(q, offers, AI_SEARCH_TIMEOUT)
     offers = score_offers(dedupe(offers, want_used))
+    why = None
+    if not offers:
+        why = explain_empty(q, want_used, ebay_abroad, web_info, dropped, before_ai, options)
     offers.sort(key=lambda o: -o["score"])
-    main = max(products, key=lambda p: (p["url"] == url, p["source"] == "idealo", p.get("rating_count") or 0), default=None)
+    main = max(products, key=lambda p: (p["url"] == url, p["source"] == "idealo", -extra_words(q, p["name"]),
+                                        p.get("rating_count") or 0), default=None)
     shops = sorted({o["shop"] for o in offers})
     return {
         "query": q, "key": query_key(q), "product": main, "offers": offers,
-        "options": options, "generic": generic, "ai": ai_info,
+        "options": options, "generic": generic, "ai": ai_info, "why": why,
         # Le pagine eBay non servono ai ricontrolli: eBay si interroga di nuovo tramite le API.
         "sources": [p["url"] for p in products if p["source"] != "ebay"], "shops_count": len(shops),
         "pages_read": len(urls) + len(cats) + 1, "seconds": round(time.time() - t0, 1),
     }
+
+
+COUNTRIES = {"US": "Stati Uniti", "JP": "Giappone", "CN": "Cina", "HK": "Hong Kong", "GB": "Regno Unito",
+             "CH": "Svizzera", "KR": "Corea del Sud", "TW": "Taiwan", "CA": "Canada", "AU": "Australia",
+             "TR": "Turchia", "NO": "Norvegia", "UA": "Ucraina", "IL": "Israele", "SG": "Singapore",
+             "IN": "India", "RS": "Serbia", "TH": "Thailandia", "MY": "Malesia", "VN": "Vietnam",
+             "AE": "Emirati Arabi", "MX": "Messico", "BR": "Brasile", "NZ": "Nuova Zelanda", "SM": "San Marino"}
+
+
+def explain_empty(q, want_used, abroad, web_info, dropped, before_ai, options):
+    """Perché una ricerca non ha offerte: un motivo da mostrare al posto del semplice "nessun risultato"."""
+    abroad = [a for a in abroad if mentions(q, a["title"]) and not is_accessory(q, a["title"])
+              and (want_used or not (is_used(a["title"]) or is_used(a["condition"])))]
+    by_country = {}
+    for a in abroad:
+        c = by_country.setdefault(a["country"], {"country": COUNTRIES.get(a["country"], a["country"]),
+                                                  "count": 0, "from": a["total"], "url": a["url"]})
+        c["count"] += 1
+        if a["total"] < c["from"]:
+            c["from"], c["url"] = a["total"], a["url"]
+    countries = sorted(by_country.values(), key=lambda c: (-c["count"], c["from"]))[:4]
+    elsewhere = (web_info.get("elsewhere") or [])[:4]
+    sites = ", ".join(e["site"] for e in elsewhere)
+    if before_ai:
+        code, title, text = ("ai", "Nessuna offerta per questo modello esatto",
+                             "Il controllo AI ha escluso tutte le offerte trovate: erano di un modello, "
+                             "una capacità o una variante diversa.")
+    elif countries:
+        names = ", ".join(c["country"] for c in countries)
+        code, title, text = ("extra_ue", "Non venduto in Italia o nell'UE",
+                             f"Lo vendono solo negozi fuori dall'Unione Europea ({names}). Le offerte non sono "
+                             "mostrate perché l'app cerca solo venditori in Italia e nell'UE.")
+    elif dropped["used"]:
+        code, title, text = ("usato", "Trovato solo usato o ricondizionato",
+                             "Ci sono offerte, ma nessuna di prodotto nuovo. Per vederle aggiungi "
+                             "\"usato\" o \"ricondizionato\" alla ricerca.")
+    elif dropped["accessory"]:
+        code, title, text = ("accessori", "Trovati solo accessori o ricambi",
+                             "I negozi hanno solo accessori, custodie o ricambi per questo prodotto, "
+                             "non il prodotto stesso.")
+    elif elsewhere:
+        only_amazon = all("amazon." in e["site"] for e in elsewhere)
+        code, title, text = ("siti_chiusi", "Lo vende solo Amazon" if only_amazon else
+                             "Venduto solo su siti che non si possono leggere",
+                             f"Il prodotto compare su {sites}, ma questi siti non permettono di leggere "
+                             "i prezzi in automatico. Puoi controllarli aprendo i link.")
+    elif options:
+        code, title, text = ("altri_modelli", "Trovati solo modelli diversi",
+                             "Nessun negozio ha il modello esatto. Sotto trovi i modelli più vicini.")
+    else:
+        code, title, text = ("nessuno", "Nessun negozio lo vende",
+                             "Non risulta in vendita in nessun negozio italiano o europeo. Controlla il nome "
+                             "o prova con marca e modello.")
+    if not web_info.get("reached", True):
+        text += " La ricerca web è in pausa per troppe richieste: il risultato potrebbe essere incompleto."
+    return {"code": code, "title": title, "text": text, "abroad": countries,
+            "elsewhere": elsewhere if code != "ai" else [], "partial": not web_info.get("reached", True)}
 
 
 def filter_ebay(q, ebay_offers, want_used):

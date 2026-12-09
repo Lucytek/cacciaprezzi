@@ -47,6 +47,9 @@ if "user_id" not in _cols("wishlist"):
     """)
 if "user_id" not in _cols("subs"):
     _db.execute("ALTER TABLE subs ADD COLUMN user_id INTEGER")
+if "why" not in _cols("wishlist"):
+    # Motivo per cui un prodotto della lista non ha prezzi (JSON), mostrato al posto di "nessun prezzo".
+    _db.execute("ALTER TABLE wishlist ADD COLUMN why TEXT")
 _db.commit()
 
 
@@ -86,6 +89,10 @@ def ext_source_set(key, url):
 def _row(r):
     d = dict(r)
     d["urls"] = json.loads(d["urls"] or "[]")
+    try:
+        d["why"] = json.loads(d.get("why") or "null")
+    except ValueError:
+        d["why"] = None
     return d
 
 

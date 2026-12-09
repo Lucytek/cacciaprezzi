@@ -120,3 +120,14 @@ button.small.on{background:var(--accent-bg);color:var(--accent-text);border-colo
 .option .chev{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;flex:none}
 details.card summary{font-size:15px}
 details summary{cursor:pointer;color:var(--accent);font-size:14px;padding:6px 0}
+
+/* Motivo di un risultato vuoto */
+.why{background:var(--warn-bg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.why h3{margin:0 0 4px;font-size:15px;color:var(--warn)}
+.why p{margin:0;font-size:13px;line-height:1.5}
+.why .why-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--warn) 25%,transparent);color:var(--warn);text-decoration:none}
+.why .why-rows{margin-top:10px}
+.why .why-note{font-size:12px;margin-top:6px}
+.why-sites{font-size:13px;color:var(--muted);margin:0 0 12px}
+.why-sites a{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);margin:4px 4px 0 0;color:var(--text);text-decoration:none}
+.why-line{font-size:13px;color:var(--warn);margin-top:4px}

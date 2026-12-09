@@ -103,11 +103,32 @@ def to_offer(it):
     }
 
 
+def to_abroad(it):
+    """Annuncio di un venditore fuori UE: non diventa un'offerta, serve solo a spiegare perché mancano prezzi."""
+    price = it.get("price") or {}
+    country = ((it.get("itemLocation") or {}).get("country") or "").upper()
+    p = _num(price.get("value"))
+    if not p or not country or country in EU or (price.get("currency") or "EUR") != "EUR":
+        return None
+    ship = None
+    opts = it.get("shippingOptions") or []
+    if opts and ((opts[0].get("shippingCost") or {}).get("currency") or "EUR") == "EUR":
+        ship = _num((opts[0].get("shippingCost") or {}).get("value"))
+    return {"country": country, "title": it.get("title") or "", "total": round(p + (ship or 0), 2),
+            "url": it.get("itemWebUrl") or "", "condition": it.get("condition") or ""}
+
+
 async def search(q, want_used=False, timeout=12):
     """Offerte eBay.it per la ricerca. Lista vuota se eBay non è configurato o non risponde."""
+    return (await search_ex(q, want_used, timeout))[0]
+
+
+async def search_ex(q, want_used=False, timeout=12):
+    """(offerte Italia/UE, annunci fuori UE). Gli annunci fuori UE non sono offerte: spiegano solo
+    perché un prodotto non ha prezzi, quando lo vendono soltanto venditori extra UE."""
     global last_error
     if not configured():
-        return []
+        return [], []
     filters = ["buyingOptions:{FIXED_PRICE}", "deliveryCountry:IT", "priceCurrency:EUR"]
     if not want_used:
         filters.append("conditions:{NEW}")
@@ -122,13 +143,13 @@ async def search(q, want_used=False, timeout=12):
             _token.update(value=None, expires=0.0)
         if r.status_code != 200:
             last_error = f"risposta eBay {r.status_code}"
-            return []
+            return [], []
         last_error = None
         items = r.json().get("itemSummaries") or []
     except Exception as e:
         last_error = str(e)[:120]
-        return []
-    return [o for o in (to_offer(it) for it in items) if o]
+        return [], []
+    return [o for o in (to_offer(it) for it in items) if o], [a for a in (to_abroad(it) for it in items) if a]
 
 
 def status():

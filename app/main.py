@@ -56,6 +56,13 @@ async def do_search(q, force=False, url=None):
             if hit:
                 return {**hit, "cached": True}
         res = await search.search(q, url)
+        short = search.short_query(q) if not url and not res["offers"] and not res.get("generic") else None
+        if short:
+            # Nome lungo senza offerte: si riprova con marca e modello. I risultati restano legati alla ricerca
+            # originale (stessa lista desideri e storico), ma l'app dice con quale nome li ha trovati.
+            alt = await search.search(short)
+            if alt["offers"] and not alt.get("generic"):
+                res = {**alt, "query": q, "key": res["key"], "fallback": short}
         cheapest = search.cheapest_reliable(res["offers"])
         if res.get("generic"):
             # Ricerca generica (es. "RAM DDR5"): le offerte sono di modelli diversi,
@@ -86,6 +93,17 @@ async def api_search(req):
     q = (req.query.get("q") or "").strip()
     if len(q) < 2:
         return web.json_response({"error": "Scrivi almeno 2 caratteri"}, status=400)
+    link = importer.extract_url(q)
+    if link:
+        # Link Amazon (anche corto, amzn.eu/d/…) incollato nella ricerca: si cerca il prodotto per nome.
+        if not importer.is_amazon(link):
+            return web.json_response({"error": "Incolla un link Amazon oppure scrivi il nome del prodotto."}, status=400)
+        async with search.new_session() as s:
+            name = await importer.name_from_link(s, link)
+        if not name:
+            return web.json_response({"error": "Non riesco a leggere il prodotto da questo link Amazon. "
+                                               "Scrivi il nome del prodotto."}, status=400)
+        q = name
     res = await do_search(q[:120], force=req.query.get("refresh") == "1", url=req.query.get("url") or None)
     return web.json_response({**res, "in_wishlist": res["key"] in db.wish_keys(me(req)["id"])})
 
@@ -145,7 +163,7 @@ async def api_import_add(req):
     body = await req.json()
     uid = me(req)["id"]
     keys = db.wish_keys(uid)
-    added = 0
+    added, new_ids = 0, []
     for it in (body.get("items") or [])[:importer.MAX_ITEMS]:
         name = str(it.get("name") or "").strip()[:120]
         url = it.get("url") if search._is_idealo_product(it.get("url")) else None
@@ -163,7 +181,23 @@ async def api_import_add(req):
             db.wish_update(w["id"], checked=0)  # così il controllo automatico lo prende al primo giro
         keys.add(key)
         added += 1
+        if w:
+            new_ids.append(w["id"])
+    if new_ids:
+        # Primo controllo subito, in sottofondo: così il prezzo (o il motivo per cui manca) arriva in pochi minuti.
+        asyncio.create_task(check_new(new_ids))
     return web.json_response({"added": added})
+
+
+async def check_new(ids):
+    for wid in ids:
+        try:
+            w = db.wish_get(wid)
+            if w and not w["checked"]:
+                await check_item(w)
+        except Exception:
+            log.exception("primo controllo prodotto aggiunto")
+        await asyncio.sleep(5)
 
 
 def _my_item(req):
@@ -291,11 +325,18 @@ async def api_health(req):
 # ---------- controllo periodico lista desideri ----------
 
 async def check_item(w):
+    why = None
     if not w["urls"]:
         # Prodotto importato senza pagine note: prima ricerca completa per trovarle
         # (con il nome accorciato, se è un titolo lunghissimo copiato da Amazon).
         q = importer.short_name(w["query"]) if len(w["query"].split()) > 9 or "," in w["query"] else w["query"]
         res = await do_search(q)
+        why = res.get("why")
+        if res.get("fallback") and res.get("sources"):
+            # Trovato solo con marca e modello: da ora i ricontrolli usano quel nome, altrimenti
+            # le offerte (es. di negozi esteri) verrebbero scartate perché non contengono il nome completo.
+            w["query"] = res["fallback"]
+            db.wish_update(w["id"], query=w["query"])
         if res.get("sources"):
             w["urls"] = list(dict.fromkeys(res["sources"]))
             db.wish_update(w["id"], urls=json.dumps(w["urls"]))
@@ -304,6 +345,12 @@ async def check_item(w):
     best = await search.recheck(w["urls"], w["query"])
     fields = {"checked": db.now()}
     result = {"id": w["id"], "price": None, "notified": False}
+    if not best and w["urls"] and not why:
+        why = {"code": "esaurito", "title": "Nessuna offerta disponibile ora",
+               "text": "I negozi che lo vendevano non lo hanno disponibile in questo momento.",
+               "abroad": [], "elsewhere": [], "partial": False}
+    fields["why"] = None if best else json.dumps(why) if why else None
+    result["why"] = None if best else why
     if best:
         price = best["total"]
         shop = ebay.persist_shop(best["shop"])
@@ -334,6 +381,8 @@ UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova vers
             "Novità: controllo AI dei risultati, meno offerte sbagliate. Apri l'app per i dettagli."),
     "1.5": ("Cacciaprezzi aggiornata alla versione 1.5",
             "Novità: offerte eBay, importazione della lista Amazon e ricerca più completa. Apri l'app per i dettagli."),
+    "1.6": ("Cacciaprezzi aggiornata alla versione 1.6",
+            "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli."),
 }
 
 
@@ -387,7 +436,7 @@ async def scheduler(app):
 PUBLIC_API = {"/api/login", "/api/auth"}
 
 
-APP_VERSION = "1.5"
+APP_VERSION = "1.6"
 
 
 async def api_auth(req):
