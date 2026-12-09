@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS wishlist(
   UNIQUE(user_id, key));
 CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, data TEXT, created INTEGER, user_id INTEGER);
 CREATE TABLE IF NOT EXISTS ext_source(key TEXT PRIMARY KEY, url TEXT, checked INTEGER);
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 """)
 
 
@@ -149,6 +150,21 @@ def wish_due(hours):
 def sub_add(sub, user_id):
     _db.execute("INSERT OR REPLACE INTO subs(endpoint,data,created,user_id) VALUES(?,?,?,?)",
                 (sub["endpoint"], json.dumps(sub), now(), user_id))
+    _db.commit()
+
+
+def sub_users():
+    """Utenti che hanno almeno un dispositivo con le notifiche attive."""
+    return [r["user_id"] for r in _db.execute("SELECT DISTINCT user_id FROM subs WHERE user_id IS NOT NULL")]
+
+
+def meta_get(key):
+    r = _db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return r["value"] if r else None
+
+
+def meta_set(key, value):
+    _db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (key, value))
     _db.commit()
 
 

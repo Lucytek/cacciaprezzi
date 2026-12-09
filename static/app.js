@@ -82,11 +82,39 @@ let current = null;
 const SORTS = { cheap: "Prezzo: dal più basso", dear: "Prezzo: dal più alto", best: "Migliore (prezzo e affidabilità)", rating: "Negozio più affidabile" };
 let sortMode = SORTS[store.get("sort", "cheap")] ? store.get("sort", "cheap") : "cheap";
 
-function renderRecent() {
+const MAX_RECENT = 5;  // ricerche recenti salvate sul dispositivo: oltre, la più vecchia viene tolta
+
+function getRecent() {
+  // Ripulisce anche le liste salvate dalle versioni precedenti, che ne tenevano fino a 6.
   const rec = store.get("recent", []);
-  $("#recent").innerHTML = rec.map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+  const ok = Array.isArray(rec) ? rec.filter(x => typeof x === "string" && x.trim()).slice(0, MAX_RECENT) : [];
+  if (!Array.isArray(rec) || ok.length !== rec.length) store.set("recent", ok);
+  return ok;
 }
+
+function addRecent(q) {
+  store.set("recent", [q, ...getRecent().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, MAX_RECENT));
+}
+
+function renderRecent() {
+  const rec = getRecent();
+  $("#recent").innerHTML = rec.map((q, i) => `<span class="chip recent-chip">
+      <button class="linklike" data-q="${esc(q)}" aria-label="Cerca di nuovo ${esc(q)}">${esc(q)}</button>
+      <button class="x" data-del="${i}" aria-label="Rimuovi ${esc(q)} dalle ricerche recenti">×</button>
+    </span>`).join("") +
+    (rec.length ? `<button class="chip" data-clear="1" aria-label="Cancella tutte le ricerche recenti">Cancella</button>` : "");
+}
+
 $("#recent").addEventListener("click", e => {
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const rec = getRecent();
+    rec.splice(+del.dataset.del, 1);
+    store.set("recent", rec);
+    renderRecent();
+    return;
+  }
+  if (e.target.closest("[data-clear]")) { store.set("recent", []); renderRecent(); return; }
   const b = e.target.closest("[data-q]");
   if (b) { $("#q").value = b.dataset.q; runSearch(b.dataset.q); }
 });
@@ -106,8 +134,7 @@ async function runSearch(q, refresh = false, url = null) {
   try {
     current = await api(`/api/search?q=${encodeURIComponent(q)}${url ? "&url=" + encodeURIComponent(url) : ""}${refresh ? "&refresh=1" : ""}`);
     if (!url) {
-      const rec = [q, ...store.get("recent", []).filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
-      store.set("recent", rec);
+      addRecent(q);
       renderRecent();
     }
     renderResults();
@@ -128,11 +155,13 @@ function sparkline(points, h = 56) {
 }
 
 function offerRow(o) {
-  const rating = o.shop_rating != null ? `★ ${o.shop_rating.toFixed(1)}${o.shop_ratings ? ` (${o.shop_ratings})` : ""}` : "senza voto";
+  const rating = o.feedback_pct != null
+    ? `★ ${String(o.feedback_pct).replace(".", ",")}%${o.shop_ratings ? ` (${o.shop_ratings.toLocaleString("it-IT")} feedback)` : ""}`
+    : o.shop_rating != null ? `★ ${o.shop_rating.toFixed(1)}${o.shop_ratings ? ` (${o.shop_ratings})` : ""}` : "senza voto";
   const ship = o.shipping_known ? (o.total > o.price ? `incl. ${eur(o.total - o.price)} spedizione` : "spedizione gratuita") : "spedizione da verificare";
   return `<div class="offer">
     <div>
-      <div class="shop">${esc(o.shop)} <span class="badge ${o.region === "extra-UE" ? "bad" : o.region === "UE" ? "warn" : ""}">${esc(o.region === "?" ? "web" : o.region)}</span></div>
+      <div class="shop">${esc(o.shop)}${o.via === "eBay" ? ` <span class="badge ebay">eBay</span>` : ""} <span class="badge ${o.region === "extra-UE" ? "bad" : o.region === "UE" ? "warn" : ""}">${esc(o.region === "?" ? "web" : o.region)}</span></div>
       <div class="meta">${rating} · ${ship}${o.delivery ? " · " + esc(o.delivery) : ""}</div>
       ${o.notes.map(n => `<div class="note">${esc(n)}</div>`).join("")}
     </div>
@@ -392,6 +421,75 @@ async function loadWishlist() {
   }
 }
 
+// ---------- importazione da Amazon ----------
+let impMode = "link", impItems = [];
+$("#imp-open").addEventListener("click", () => {
+  const box = $("#import"), open = box.hidden;
+  box.hidden = !open;
+  $("#imp-open").setAttribute("aria-expanded", String(open));
+  $("#imp-open").textContent = open ? "Chiudi importazione" : "Importa da Amazon";
+  if (open) (impMode === "link" ? $("#imp-url") : $("#imp-lines")).focus();
+});
+$("#import").addEventListener("click", e => {
+  const b = e.target.closest("[data-imp-mode]");
+  if (!b) return;
+  impMode = b.dataset.impMode;
+  document.querySelectorAll("[data-imp-mode]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+  $("#imp-link").hidden = impMode !== "link";
+  $("#imp-text").hidden = impMode !== "text";
+  $("#imp-err").textContent = "";
+});
+for (const id of ["#imp-url", "#imp-lines"]) $(id).addEventListener("input", () => { $("#imp-err").textContent = ""; });
+
+$("#imp-read").addEventListener("click", async () => {
+  const value = impMode === "link" ? $("#imp-url").value.trim() : $("#imp-lines").value.trim();
+  if (!value) { $("#imp-err").textContent = impMode === "link" ? "Incolla il link della lista" : "Incolla almeno un prodotto"; return; }
+  if (impMode === "link" && !/^https?:\/\/\S*amazon\./i.test(value)) { $("#imp-err").textContent = "Il link deve essere di Amazon, ad esempio https://www.amazon.it/hz/wishlist/ls/…"; return; }
+  const btn = $("#imp-read");
+  btn.disabled = true; btn.textContent = "Leggo e cerco i prezzi…";
+  $("#imp-res").innerHTML = `<div class="loading"><div class="spinner"></div>Può richiedere qualche secondo per prodotto…</div>`;
+  try {
+    const r = await api("/api/import/parse", { method: "POST", body: JSON.stringify({ mode: impMode, value }) });
+    impItems = r.items;
+    const n = impItems.length;
+    $("#imp-res").innerHTML = `
+      <div class="small muted" style="margin:10px 0 4px">Trovati ${n} ${n === 1 ? "prodotto" : "prodotti"}. Scegli quali aggiungere:</div>
+      ${impItems.map((it, i) => `<label class="imp-row">
+        <input type="checkbox" data-i="${i}" ${it.found && !it.in_wishlist ? "checked" : ""} ${it.in_wishlist ? "disabled" : ""}>
+        <span class="imp-name">${esc(it.name)}${it.name !== it.input ? `<span class="small muted">da “${esc(it.input)}”</span>` : ""}${it.approx ? `<span class="small warn-t">Verifica che sia il modello giusto (capacità o variante)</span>` : ""}</span>
+        <span class="small ${it.found ? "good-t" : "muted"}">${it.in_wishlist ? "già in lista" : it.found ? (it.price_from != null ? "da " + eur(it.price_from) : "trovato") : "non trovato"}</span>
+      </label>`).join("")}
+      ${r.unknown && r.unknown.length ? `<div class="small muted" style="margin-top:6px">Non riconosciuti (incolla il nome al posto del link): ${r.unknown.map(esc).join(" · ")}</div>` : ""}
+      <div class="small muted" style="margin-top:6px">I prodotti “non trovati” si possono aggiungere lo stesso: il server li cercherà al primo controllo.</div>
+      <div class="err" id="imp-err2"></div>
+      <button class="primary" id="imp-add" style="width:100%;margin-top:10px">Aggiungi alla lista</button>`;
+    $("#imp-res").querySelectorAll("input[type=checkbox]").forEach(c => c.addEventListener("change", () => { $("#imp-err2").textContent = ""; }));
+    $("#imp-add").addEventListener("click", importAdd);
+  } catch (err) {
+    $("#imp-res").innerHTML = "";
+    $("#imp-err").textContent = err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Leggi i prodotti";
+  }
+});
+
+async function importAdd() {
+  const sel = [...$("#imp-res").querySelectorAll("input[type=checkbox]:checked")].map(c => impItems[+c.dataset.i]);
+  if (!sel.length) { $("#imp-err2").textContent = "Seleziona almeno un prodotto"; return; }
+  const b = $("#imp-add");
+  b.disabled = true; b.textContent = "Aggiungo…";
+  try {
+    const r = await api("/api/import/add", { method: "POST", body: JSON.stringify({ items: sel }) });
+    $("#imp-res").innerHTML = `<div class="ai-note small" style="margin-top:10px">Aggiunti ${r.added} ${r.added === 1 ? "prodotto" : "prodotti"}. Il server li controllerà nei prossimi minuti e poi ogni 6 ore, come gli altri.</div>`;
+    $("#imp-url").value = ""; $("#imp-lines").value = "";
+    loadWishlist();
+    maybeAskPush();
+  } catch (err) {
+    $("#imp-err2").textContent = err.message;
+    b.disabled = false; b.textContent = "Aggiungi alla lista";
+  }
+}
+
 // ---------- andamento prezzo ----------
 const PERIODS = [[30, "30 giorni"], [180, "6 mesi"], [365, "1 anno"]];
 const fmtDay = ts => new Date(ts * 1000).toLocaleDateString("it-IT", { day: "numeric", month: "short" });
@@ -585,7 +683,8 @@ async function loadSettings() {
   try {
     const h = await api("/api/health");
     const aiTxt = !h.ai ? "" : !h.ai.enabled ? " · Controllo AI spento" : h.ai.ok ? ` · Controllo AI attivo (${h.ai.model})` : ` · Controllo AI non raggiungibile (${h.ai.model})`;
-    $("#health").textContent = `Attivo · RAM massima usata ${h.max_ram_mb} MB · ${h.users} account · ${h.wishlist} prodotti seguiti in totale · controllo ogni ${h.check_hours} ore${aiTxt}`;
+    const ebTxt = !h.ebay ? "" : !h.ebay.configured ? " · eBay non configurato" : h.ebay.error ? ` · eBay: errore (${h.ebay.error})` : " · eBay attivo";
+    $("#health").textContent = `Attivo · RAM massima usata ${h.max_ram_mb} MB · ${h.users} account · ${h.wishlist} prodotti seguiti in totale · controllo ogni ${h.check_hours} ore${aiTxt}${ebTxt}`;
   } catch { $("#health").textContent = "Server non raggiungibile"; }
 }
 

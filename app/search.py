@@ -14,7 +14,7 @@ import urllib.parse
 from curl_cffi.requests import AsyncSession
 from selectolax.lexbor import LexborHTMLParser as HTML
 
-from . import ai
+from . import ai, ebay
 
 HEADERS = {"Accept-Language": "it-IT,it;q=0.9,en;q=0.5"}
 TIMEOUT = 15
@@ -97,6 +97,32 @@ VARIANTS = {"plus", "pro", "max", "mini", "ultra", "lite", "fe", "neo", "slim", 
 STOP = {"con", "per", "della", "delle", "dello", "the", "and", "and", "nuovo", "nuova", "originale"}
 
 
+def variant_conflict(qt, title):
+    """True se il titolo è un'altra variante del modello cercato.
+    - Una variante scritta nella ricerca (es. "Plus") deve esserci anche nel titolo.
+    - Una variante in più nel titolo conta solo se viene subito dopo il modello cercato
+      (entro 2 parole da un numero di modello o dall'ultima parola cercata): "4080 Super", "iPhone 16 Pro",
+      "990 EVO Plus". Non conta se fa parte del nome: "Super Star Destroyer", "Super Mario", "Pro Evolution"."""
+    tl = tokens(title)
+    qv = VARIANTS.intersection(qt)
+    if qv - set(tl):
+        return True
+    extra = VARIANTS.intersection(tl) - qv
+    if not extra:
+        return False
+    # I numeri di catalogo lunghi (5+ cifre, es. set LEGO 75457) sono seguiti dal nome, non da varianti:
+    # non fanno da riferimento. I numeri di modello corti (4080, 16, 990) sì.
+    def is_catalog(t):
+        return t.isdigit() and len(t) >= 5
+    anchors = {t for t in qt if re.search(r"\d", t) and not is_catalog(t)}
+    if not is_catalog(qt[-1]):
+        anchors.add(qt[-1])
+    for i, t in enumerate(tl):
+        if t in extra and any(tl[j] in anchors for j in range(max(0, i - 2), i)):
+            return True
+    return False
+
+
 def relevant(query, title):
     """Il titolo deve contenere tutti i token 'tecnici' (con cifre) e la maggior parte degli altri."""
     qt = tokens(query)
@@ -109,9 +135,7 @@ def relevant(query, title):
         if t not in tt and t not in tjoined.replace(" ", ""):
             return False
     # Le varianti distinguono modelli diversi: "990 EVO" non è "990 EVO Plus".
-    qv = VARIANTS.intersection(qt)
-    tv = VARIANTS.intersection(tt)
-    if qv != tv:
+    if variant_conflict(qt, title):
         return False
     words = [t for t in qt if t not in tech and len(t) > 2 and t not in STOP]
     if not words:
@@ -133,7 +157,10 @@ ACCESSORY = re.compile(
     r"unit[aà] disco|disc drive|custodi[ae]|\bcover\b|\bcavo\b|caricator|pellicol|vetro temperato|"
     r"\bsupporto\b|ricambi|adattator|\bskin\b|\bborsa\b|adesiv|stazione di ricarica|base di ricarica|"
     r"\bstand\b|staffa|telecomando|compatibile con|\bper (?:ps5|ps4|iphone|ipad|samsung|playstation|xbox|switch|macbook)\b|"
-    r"\bdissipatore\b|\bheatsink\b|\bcase esterno\b|\benclosure\b|\bcartuccia\b|\bfiltro\b|\bguarnizion", re.I)
+    r"\bdissipatore\b|\bheatsink\b|\bcase esterno\b|\benclosure\b|\bcartuccia\b|\bfiltro\b|\bguarnizion|"
+    # Teche, vetrine, istruzioni sciolte e kit luci per set da collezione (LEGO e simili)
+    r"\bteca\b|vetrin|display case|showcase|plexiglas|espositor|solo (?:le )?istruzioni|instructions only|only instructions|"
+    r"kit (?:di )?luci|kit (?:di )?illuminazione|light(?:ing)? kit|led kit|\bper (?:il )?(?:set )?lego\b|\bmoc\b", re.I)
 
 
 def is_accessory(q, title):
@@ -159,8 +186,7 @@ def keep_offer(q, page_name, offer_title):
     on = {t for t in tokens(offer_title) if t.isdigit() and 1 <= len(t) <= 5}
     if qn and on and not (qn & on):
         return False
-    qv, ov = VARIANTS.intersection(tokens(q)), VARIANTS.intersection(tokens(offer_title))
-    return not (ov - qv)
+    return not variant_conflict(tokens(q), offer_title)
 
 
 # ---------- rete ----------
@@ -301,7 +327,10 @@ async def idealo_search(session, q):
     return []
 
 
-async def discover(session, q):
+async def discover(session, q, titles=None):
+    """Pagine da leggere trovate col motore di ricerca. Se si passa un dizionario `titles`,
+    viene riempito con il titolo del risultato di ogni pagina: spesso contiene il codice del prodotto
+    che la pagina stessa non riporta nel nome (es. lego.com: "Super Star Destroyer Executor" senza 75457)."""
     # Una sola ricerca web, per trovare negozi fuori da Idealo (i motori limitano chi cerca troppo).
     results = [await web_search(session, f"{q} prezzo")]
     seen, urls, cats = set(), [], []
@@ -312,6 +341,8 @@ async def discover(session, q):
             if u in seen or any(b in d for b in BLOCKED) or any(n in d or n in u for n in NOT_SHOPS):
                 continue
             seen.add(u)
+            if titles is not None:
+                titles[u] = clean_text(r.get("title"))
             if "idealo.it" in d:
                 if "/confronta-prezzi/" in u:
                     urls.append(u)
@@ -620,6 +651,21 @@ def dedupe(offers, want_used=False):
     return out
 
 
+def page_hint(q, name, url, result_title):
+    """Se il nome della pagina non basta a riconoscere il prodotto (manca il codice o il modello)
+    ma il titolo del risultato di ricerca o l'indirizzo lo contengono, restituisce quel testo da affiancare
+    al nome. Esempio: lego.com chiama il set 75457 solo "Super Star Destroyer Executor"."""
+    if relevant(q, name):
+        return ""
+    if result_title and relevant(q, result_title) and not is_accessory(q, result_title):
+        return result_title[:120]
+    slug = urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]
+    slug = re.sub(r"\.(html?|php|aspx)$", "", slug).replace("-", " ").replace("_", " ")
+    if slug and relevant(q, slug) and not is_accessory(q, slug):
+        return slug[:120]
+    return ""
+
+
 def build_options(q, lists, exclude=()):
     """Modelli da proporre (ordine di popolarità di Idealo), filtrati per pertinenza."""
     want_used = is_used(q)
@@ -646,7 +692,9 @@ async def search(q, url=None):
     url = url if _is_idealo_product(url) else None
     want_used = is_used(q)
     async with new_session() as session:
-        found, (web_urls, cats) = await asyncio.gather(idealo_search(session, q), discover(session, q))
+        web_titles = {}
+        found, (web_urls, cats), ebay_offers = await asyncio.gather(
+            idealo_search(session, q), discover(session, q, web_titles), ebay.search(q, want_used))
         # Modelli Idealo il cui nome corrisponde alla ricerca: le loro pagine danno le offerte dei negozi.
         if url:
             picks = [url]
@@ -666,8 +714,13 @@ async def search(q, url=None):
         chosen = url is not None and page["url"] == url
         if not chosen and ((is_used(page["name"]) and not want_used) or is_accessory(q, page["name"])):
             continue
+        hint = page_hint(q, page["name"], page["url"], web_titles.get(page["url"], ""))
+        if hint:
+            page["name"] = f"{page['name']} · {hint}"
         for o in offs:
             o["title"] = clean_text(o["title"])
+            if hint and not relevant(q, o["title"]):
+                o["title"] = f"{o['title']} · {hint}"
         kept = [o for o in offs if (chosen and not is_accessory(q, o["title"])) or keep_offer(q, page["name"], o["title"])]
         if not kept:
             continue
@@ -676,6 +729,12 @@ async def search(q, url=None):
         elif page["source"] == "idealo" or not products:
             products.append({**page, "name": kept[0]["title"]} if page["source"] != "idealo" else page)
         offers.extend(kept)
+    ebay_kept = filter_ebay(q, ebay_offers, want_used)
+    if ebay_kept and not products:
+        e = ebay_kept[0]
+        products.append({"name": e["title"], "image": e.get("image"), "rating": None, "rating_count": None,
+                         "url": e["url"], "source": "ebay"})
+    offers.extend(ebay_kept)
     options = build_options(q, cat_lists, exclude=[p["url"] for p in products])
     # Ricerca generica (es. "ssd 2tb"): le offerte sono di prodotti diversi, meglio far scegliere un modello.
     generic = url is None and len(options) >= 3 and (not picks or len({p["name"].lower() for p in products}) != 1)
@@ -690,17 +749,32 @@ async def search(q, url=None):
     return {
         "query": q, "key": query_key(q), "product": main, "offers": offers,
         "options": options, "generic": generic, "ai": ai_info,
-        "sources": [p["url"] for p in products], "shops_count": len(shops),
+        # Le pagine eBay non servono ai ricontrolli: eBay si interroga di nuovo tramite le API.
+        "sources": [p["url"] for p in products if p["source"] != "ebay"], "shops_count": len(shops),
         "pages_read": len(urls) + len(cats) + 1, "seconds": round(time.time() - t0, 1),
     }
 
 
+def filter_ebay(q, ebay_offers, want_used):
+    """Le offerte eBay passano dagli stessi filtri degli altri negozi (pertinenza, accessori, usato)."""
+    kept = []
+    for o in ebay_offers:
+        o["title"] = clean_text(o["title"])
+        if (is_used(o["title"]) or is_used(o.get("condition"))) and not want_used:
+            continue
+        if keep_offer(q, o["title"], o["title"]):
+            kept.append(o)
+    return kept
+
+
 async def recheck(urls, q):
-    """Ricontrollo leggero per la lista desideri: rilegge solo le pagine già note."""
-    async with new_session() as session:
-        pages = await asyncio.gather(*(read_page(session, u) for u in urls[:MAX_PAGES]))
+    """Ricontrollo leggero per la lista desideri: rilegge le pagine già note e interroga eBay."""
     want_used = is_used(q)
-    offers = []
+    async with new_session() as session:
+        pages, ebay_offers = await asyncio.gather(
+            asyncio.gather(*(read_page(session, u) for u in urls[:MAX_PAGES])),
+            ebay.search(q, want_used, timeout=30))
+    offers = filter_ebay(q, ebay_offers, want_used)
     for page, offs in pages:
         if page and (want_used or not is_used(page["name"])) and not is_accessory(q, page["name"]):
             for o in offs:

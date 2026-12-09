@@ -1,6 +1,7 @@
 """Server web dell'app: API + file dell'interfaccia. Un solo processo, pochi MB."""
 import asyncio
 import gc
+import json
 import logging
 import os
 import resource
@@ -10,7 +11,7 @@ from pathlib import Path
 
 from aiohttp import web
 
-from . import advice, ai, auth, db, push, search
+from . import advice, ai, auth, db, ebay, importer, push, search
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -64,7 +65,7 @@ async def do_search(q, force=False, url=None):
             res["advice"]["text"] = "Scegli un modello per vedere andamento del prezzo e consiglio."
         else:
             if cheapest:
-                db.record_price(key, cheapest["total"], cheapest["shop"], res["shops_count"])
+                db.record_price(key, cheapest["total"], ebay.persist_shop(cheapest["shop"]), res["shops_count"])
             res["history"] = db.history(key)
             res["advice"] = advice.advise(res["history"][:-1] if res["history"] else [],
                                           cheapest["total"] if cheapest else None)
@@ -118,8 +119,51 @@ async def api_wish_add(req):
         return web.json_response({"error": "Obiettivo non valido"}, status=400)
     urls = list(dict.fromkeys(res["sources"]))
     db.wish_add(me(req)["id"], res["key"], q, p.get("name") or q, p.get("image"), urls,
-                best["total"], best["shop"], best["url"], target)
+                best["total"], ebay.persist_shop(best["shop"]), best["url"], target)
     return web.json_response({"ok": True})
+
+
+async def api_import_parse(req):
+    """Legge la lista Amazon (link) o le righe incollate e propone i prodotti abbinati su Idealo."""
+    try:
+        body = await req.json()
+    except Exception:
+        body = {}
+    mode = "link" if body.get("mode") == "link" else "text"
+    try:
+        res = await importer.parse(mode, str(body.get("value") or "")[:8000])
+    except importer.ImportError_ as e:
+        return web.json_response({"error": str(e)}, status=400)
+    keys = db.wish_keys(me(req)["id"])
+    for it in res["items"]:
+        it["in_wishlist"] = search.query_key(it["name"]) in keys
+    return web.json_response(res)
+
+
+async def api_import_add(req):
+    """Aggiunge alla lista i prodotti scelti. Il prezzo vero arriva al primo controllo automatico (subito)."""
+    body = await req.json()
+    uid = me(req)["id"]
+    keys = db.wish_keys(uid)
+    added = 0
+    for it in (body.get("items") or [])[:importer.MAX_ITEMS]:
+        name = str(it.get("name") or "").strip()[:120]
+        url = it.get("url") if search._is_idealo_product(it.get("url")) else None
+        if len(name) < 3:
+            continue
+        key = search.query_key(name)
+        if key in keys:
+            continue
+        price = it.get("price_from")
+        price = float(price) if isinstance(price, (int, float)) else None
+        db.wish_add(uid, key, name, name, it.get("image") if str(it.get("image") or "").startswith("https://") else None,
+                    [url] if url else [], price, "", url or "", None)
+        w = next((x for x in db.wish_list(uid) if x["key"] == key), None)
+        if w:
+            db.wish_update(w["id"], checked=0)  # così il controllo automatico lo prende al primo giro
+        keys.add(key)
+        added += 1
+    return web.json_response({"added": added})
 
 
 def _my_item(req):
@@ -241,26 +285,37 @@ async def api_health(req):
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     return web.json_response({"ok": True, "max_ram_mb": rss, "cache": len(_cache),
                               "wishlist": db.wish_count(), "users": len(auth.list_users()),
-                              "check_hours": CHECK_HOURS, "ai": await ai.status()})
+                              "check_hours": CHECK_HOURS, "ai": await ai.status(), "ebay": ebay.status()})
 
 
 # ---------- controllo periodico lista desideri ----------
 
 async def check_item(w):
+    if not w["urls"]:
+        # Prodotto importato senza pagine note: prima ricerca completa per trovarle
+        # (con il nome accorciato, se è un titolo lunghissimo copiato da Amazon).
+        q = importer.short_name(w["query"]) if len(w["query"].split()) > 9 or "," in w["query"] else w["query"]
+        res = await do_search(q)
+        if res.get("sources"):
+            w["urls"] = list(dict.fromkeys(res["sources"]))
+            db.wish_update(w["id"], urls=json.dumps(w["urls"]))
+            if not w.get("image") and (res.get("product") or {}).get("image"):
+                db.wish_update(w["id"], image=res["product"]["image"])
     best = await search.recheck(w["urls"], w["query"])
     fields = {"checked": db.now()}
     result = {"id": w["id"], "price": None, "notified": False}
     if best:
         price = best["total"]
-        db.record_price(w["key"], price, best["shop"], 0)
-        fields.update(last_price=price, best_shop=best["shop"], best_url=best["url"])
+        shop = ebay.persist_shop(best["shop"])
+        db.record_price(w["key"], price, shop, 0)
+        fields.update(last_price=price, best_shop=shop, best_url=best["url"])
         result["price"] = price
         ref = w["notified_price"] or w["last_price"] or price
         dropped = price <= ref * (1 - DROP_MIN)
         hit_target = w["target"] is not None and price <= w["target"] and (w["notified_price"] or 1e12) > w["target"]
         if dropped or hit_target:
             diff = ref - price
-            body = f"Ora {price:.2f} € su {best['shop']}"
+            body = f"Ora {price:.2f} € su {shop}"
             if diff > 0:
                 body += f" (−{diff:.2f} €)"
             if hit_target:
@@ -274,9 +329,36 @@ async def check_item(w):
     return result
 
 
+UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova versione
+    "1.2": ("Cacciaprezzi aggiornata alla versione 1.2",
+            "Novità: controllo AI dei risultati, meno offerte sbagliate. Apri l'app per i dettagli."),
+    "1.5": ("Cacciaprezzi aggiornata alla versione 1.5",
+            "Novità: offerte eBay, importazione della lista Amazon e ricerca più completa. Apri l'app per i dettagli."),
+}
+
+
+async def announce_version():
+    """Una sola notifica per versione a chi ha le notifiche attive. Il server ricorda di averla mandata."""
+    if db.meta_get("announced_version") == APP_VERSION:
+        return
+    title, body = UPDATE_PUSH.get(APP_VERSION, (f"Cacciaprezzi aggiornata alla versione {APP_VERSION}",
+                                                 "Apri l'app per scoprire le novità."))
+    sent = 0
+    for uid in db.sub_users():
+        sent += await push.send(uid, title, body, "/")
+    # Segnata anche se nessuno l'ha ricevuta: non deve ripartire a ogni riavvio.
+    db.meta_set("announced_version", APP_VERSION)
+    log.warning("avviso versione %s inviato a %d dispositivi", APP_VERSION, sent)
+
+
 async def scheduler(app):
     async def loop():
-        await asyncio.sleep(60)
+        await asyncio.sleep(30)
+        try:
+            await announce_version()
+        except Exception:
+            log.exception("avviso nuova versione")
+        await asyncio.sleep(30)
         while True:
             try:
                 for wid in db.wish_due(CHECK_HOURS):
@@ -305,7 +387,7 @@ async def scheduler(app):
 PUBLIC_API = {"/api/login", "/api/auth"}
 
 
-APP_VERSION = "1.2"
+APP_VERSION = "1.5"
 
 
 async def api_auth(req):
@@ -409,6 +491,8 @@ def make_app():
         web.delete("/api/wishlist/{id:\\d+}", api_wish_delete),
         web.post("/api/wishlist/{id:\\d+}/check", api_wish_check),
         web.get("/api/wishlist/{id:\\d+}/history", api_wish_history),
+        web.post("/api/import/parse", api_import_parse),
+        web.post("/api/import/add", api_import_add),
         web.get("/api/push/key", api_push_key),
         web.post("/api/push/subscribe", api_push_sub),
         web.post("/api/push/test", api_push_test),

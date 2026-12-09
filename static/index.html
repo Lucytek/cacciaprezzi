@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg?v=13" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=13">
-<link rel="stylesheet" href="/style.css?v=13">
+<link rel="icon" href="/icons/icon.svg?v=15" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=15">
+<link rel="stylesheet" href="/style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -41,6 +41,25 @@
   </section>
 
   <section id="view-lista" class="view" hidden>
+    <button class="primary" id="imp-open" style="width:100%;margin-bottom:12px" aria-expanded="false">Importa da Amazon</button>
+    <div id="import" class="card" hidden>
+      <h3>Importa dalla lista desideri Amazon</h3>
+      <div class="chips" role="group" aria-label="Modo di importazione">
+        <button class="chip on" data-imp-mode="link" aria-pressed="true">Link della lista</button>
+        <button class="chip" data-imp-mode="text" aria-pressed="false">Incolla prodotti</button>
+      </div>
+      <div id="imp-link">
+        <p class="small muted">Su Amazon: Liste → la tua lista → Condividi → Copia link. La lista deve essere <b>pubblica</b> o condivisa.</p>
+        <input id="imp-url" type="url" inputmode="url" placeholder="https://www.amazon.it/hz/wishlist/ls/…" aria-label="Link della lista desideri Amazon">
+      </div>
+      <div id="imp-text" hidden>
+        <p class="small muted">Incolla i link Amazon o i nomi dei prodotti, uno per riga (massimo 30).</p>
+        <textarea id="imp-lines" rows="5" placeholder="https://www.amazon.it/…/dp/…&#10;Kingston FURY Beast 32GB DDR5-6000" aria-label="Prodotti da importare, uno per riga"></textarea>
+      </div>
+      <div class="err" id="imp-err"></div>
+      <button class="primary" id="imp-read" style="width:100%;margin-top:10px">Leggi i prodotti</button>
+      <div id="imp-res"></div>
+    </div>
     <div id="wishlist"></div>
   </section>
 
@@ -66,7 +85,7 @@
     <div class="card">
       <h2>Account</h2>
       <p class="small muted" id="account-name"></p>
-      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.2</span> · <a href="#" id="notes-open">Novità</a></p>
+      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.5</span> · <a href="#" id="notes-open">Novità</a></p>
       <button id="logout">Esci da questo dispositivo</button>
     </div>
   </section>
@@ -83,21 +102,21 @@
     <button class="modal-x" id="notes-x" aria-label="Chiudi le novità">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="badge good">Versione <span class="notes-ver">1.2</span></div>
+    <div class="badge good">Versione <span class="notes-ver">1.5</span></div>
     <h2 id="notes-title">Novità di questa versione</h2>
-    <p class="small">Cacciaprezzi ora usa un'<b>intelligenza artificiale</b> che gira sul nostro server per controllare i risultati: meno offerte sbagliate tra quelle che vedi.</p>
+    <p class="small">Cacciaprezzi ora cerca anche su <b>eBay</b> e trova molti più prodotti.</p>
     <ul class="notes-list small">
-      <li><b>Controllo AI dei risultati:</b> le offerte dubbie vengono verificate una per una. Vengono escluse quelle di un altro modello o variante (es. 4080 invece di 4080 Super), con capacità diversa, accessori, bundle, usato o ricondizionato.</li>
-      <li><b>Sai sempre cosa è stato escluso:</b> sotto la migliore offerta trovi il riquadro “Controllo AI”; toccalo per vedere le offerte scartate.</li>
-      <li><b>Codici produttore riconosciuti:</b> un'offerta scritta solo con il codice del prodotto (es. MZ-V9S2T0BW) ora viene tenuta.</li>
-      <li><b>Lista desideri più affidabile:</b> il controllo vale anche per i ricontrolli automatici, quindi niente avvisi di calo prezzo per prodotti sbagliati.</li>
-      <li><b>Privacy:</b> l'AI lavora sul nostro server, nessun dato viene inviato a servizi esterni.</li>
+      <li><b>Offerte eBay.it:</b> solo articoli nuovi di venditori in Italia e nell'Unione Europea, ognuno con il proprio voto (% di feedback positivi).</li>
+      <li><b>Importa da Amazon:</b> nella lista desideri puoi importare i prodotti dal link della tua lista Amazon pubblica, oppure incollando link o nomi.</li>
+      <li><b>Ricerca più completa:</b> trovati anche i prodotti che i negozi chiamano senza codice (es. il negozio LEGO ufficiale) e quelli con “Super”, “Pro” o “Plus” nel nome.</li>
+      <li><b>Meno offerte sbagliate:</b> escluse teche, vetrine, kit luci e “solo istruzioni” vendute come se fossero il prodotto.</li>
+      <li><b>Ricerche recenti:</b> al massimo 5, con la × per toglierne una e «Cancella» per svuotarle.</li>
     </ul>
     <button class="primary" id="notes-ok" style="width:100%">Ho capito</button>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/app.js?v=13" defer></script>
+<script src="/app.js?v=15" defer></script>
 </body>
 </html>
