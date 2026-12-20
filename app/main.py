@@ -105,7 +105,8 @@ async def api_search(req):
                                                "Scrivi il nome del prodotto."}, status=400)
         q = name
     res = await do_search(q[:120], force=req.query.get("refresh") == "1", url=req.query.get("url") or None)
-    return web.json_response({**res, "in_wishlist": res["key"] in db.wish_keys(me(req)["id"])})
+    return web.json_response({**res, "in_wishlist": res["key"] in db.wish_keys(me(req)["id"]),
+                              "amazon": None if res.get("generic") else db.amazon_info(res["key"])})
 
 
 async def api_coupons(req):
@@ -117,6 +118,7 @@ async def api_wish_list(req):
     items = db.wish_list(me(req)["id"])
     for w in items:
         w["history"] = db.history(w["key"], 90)
+        w["amazon"] = db.amazon_info(w["key"])
     return web.json_response(items)
 
 
@@ -342,9 +344,20 @@ async def check_item(w):
             db.wish_update(w["id"], urls=json.dumps(w["urls"]))
             if not w.get("image") and (res.get("product") or {}).get("image"):
                 db.wish_update(w["id"], image=res["product"]["image"])
-    best = await search.recheck(w["urls"], w["query"])
+    best, amz_offer, idealo_read = await search.recheck(w["urls"], w["query"])
     fields = {"checked": db.now()}
     result = {"id": w["id"], "price": None, "notified": False}
+    if amz_offer:
+        db.amazon_record(w["key"], amz_offer["total"], amz_offer["url"])
+    elif idealo_read:
+        db.amazon_record(w["key"], None, None)  # se Idealo non ha risposto non si può dire che manchi
+    amz = db.amazon_info(w["key"]) if amz_offer else None
+    amz_text = ""
+    if amz and amz["deal"]:
+        if w["amz_notified"] is None or amz["price"] <= w["amz_notified"] * (1 - DROP_MIN):
+            amz_text = f"Amazon {_eur(amz['price'])}, di solito {_eur(amz['usual'])} (−{amz['pct']}%)"
+    elif amz and amz["usual"]:
+        fields["amz_notified"] = None  # sconto finito: il prossimo si annuncia di nuovo
     if not best and w["urls"] and not why:
         why = {"code": "esaurito", "title": "Nessuna offerta disponibile ora",
                "text": "I negozi che lo vendevano non lo hanno disponibile in questo momento.",
@@ -367,13 +380,27 @@ async def check_item(w):
                 body += f" (−{diff:.2f} €)"
             if hit_target:
                 body += " · obiettivo raggiunto"
+            if amz_text:
+                body += f" · {amz_text}"
             await push.send(w["user_id"], f"Prezzo sceso: {w['title'][:60]}", body, f"/#lista-{w['id']}")
             fields["notified_price"] = price
             result["notified"] = True
         elif price > ref:
             fields["notified_price"] = price  # riparte da qui: avvisa al prossimo calo
+    if amz_text:
+        if not result["notified"]:
+            # Sconto su Amazon senza un nuovo prezzo minimo: notifica a parte, dicendo se altrove costa meno.
+            if best and best["total"] < amz["price"] - 0.009:
+                amz_text += f". Costa meno su {ebay.persist_shop(best['shop'])}: {_eur(best['total'])}"
+            await push.send(w["user_id"], f"Sconto su Amazon: {w['title'][:60]}", amz_text, f"/#lista-{w['id']}")
+            result["notified"] = True
+        fields["amz_notified"] = amz["price"]
     db.wish_update(w["id"], **fields)
     return result
+
+
+def _eur(v):
+    return f"{v:.2f} €".replace(".", ",")
 
 
 UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova versione
@@ -383,6 +410,8 @@ UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova vers
             "Novità: offerte eBay, importazione della lista Amazon e ricerca più completa. Apri l'app per i dettagli."),
     "1.6": ("Cacciaprezzi aggiornata alla versione 1.6",
             "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli."),
+    "1.7": ("Cacciaprezzi aggiornata alla versione 1.7",
+            "Novità: ti avviso quando un prodotto della lista costa meno del solito su Amazon. Apri l'app per i dettagli."),
 }
 
 
@@ -436,7 +465,7 @@ async def scheduler(app):
 PUBLIC_API = {"/api/login", "/api/auth"}
 
 
-APP_VERSION = "1.6"
+APP_VERSION = "1.7"
 
 
 async def api_auth(req):

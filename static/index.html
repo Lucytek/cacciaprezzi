@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg?v=18" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=18">
-<link rel="stylesheet" href="/style.css?v=18">
+<link rel="icon" href="/icons/icon.svg?v=20" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=20">
+<link rel="stylesheet" href="/style.css?v=20">
 </head>
 <body>
 <header class="top">
@@ -85,7 +85,7 @@
     <div class="card">
       <h2>Account</h2>
       <p class="small muted" id="account-name"></p>
-      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.6</span> · <a href="#" id="notes-open">Novità</a></p>
+      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.7</span> · <a href="#" id="notes-open">Novità</a></p>
       <button id="logout">Esci da questo dispositivo</button>
     </div>
   </section>
@@ -102,22 +102,21 @@
     <button class="modal-x" id="notes-x" aria-label="Chiudi le novità">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="badge good">Versione <span class="notes-ver">1.6</span></div>
+    <div class="badge good">Versione <span class="notes-ver">1.7</span></div>
     <h2 id="notes-title">Novità di questa versione</h2>
-    <p class="small">Quando un prodotto non ha prezzi, ora l'app ti dice <b>perché</b>.</p>
+    <p class="small">Ora l'app ti avvisa quando un prodotto della lista desideri è <b>scontato su Amazon</b>.</p>
     <ul class="notes-list small">
-      <li><b>Il motivo, non solo “nessun risultato”:</b> per esempio “Non venduto in Italia o nell'UE”, “Lo vende solo Amazon”, “Trovato solo usato”. Se si trova solo fuori UE vedi i paesi e il prezzo di partenza (con avviso su IVA e dogana), e i link ai siti che lo hanno.</li>
-      <li><b>Avvisami quando arriva:</b> anche un prodotto senza offerte si può aggiungere alla lista desideri.</li>
-      <li><b>Link Amazon corti:</b> puoi incollare un link amzn.eu/d/… (o tutto il messaggio “Condividi” di Amazon) nella ricerca o nell'importazione.</li>
-      <li><b>Nomi lunghi:</b> se il nome completo non trova offerte, l'app riprova con marca e modello (es. “Nifeliz 1225”).</li>
-      <li><b>Modello giusto:</b> preferito il modello base alle edizioni speciali (Moka Express 3 invece di “Stranger Things”), e niente più 980 al posto del 990.</li>
-      <li><b>Lista desideri più rapida:</b> i prodotti aggiunti vengono controllati subito.</li>
+      <li><b>Sconti Amazon:</b> sotto ogni prodotto venduto da Amazon vedi il prezzo e se è più basso del solito (almeno il 5% in meno rispetto agli ultimi 30 giorni).</li>
+      <li><b>Sconti veri:</b> il confronto è con i prezzi visti dall'app, non con il prezzo barrato di Amazon.</li>
+      <li><b>Notifica:</b> una sola per ogni sconto. Se un altro negozio costa meno, te lo dice.</li>
+      <li><b>Serve qualche giorno:</b> per i primi 7 giorni l'app impara il prezzo abituale di ogni prodotto e non segnala sconti.</li>
+      <li><b>Cosa non vede:</b> coupon, prezzi Prime, offerte di poche ore e venditori esterni su Amazon.</li>
     </ul>
     <button class="primary" id="notes-ok" style="width:100%">Ho capito</button>
   </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/app.js?v=18" defer></script>
+<script src="/app.js?v=20" defer></script>
 </body>
 </html>

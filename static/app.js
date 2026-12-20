@@ -282,6 +282,16 @@ function whyLine(w) {
   return `<div class="why-line">Nessun prezzo: ${esc(w.title.charAt(0).toLowerCase() + w.title.slice(1))}${esc(where)}</div>`;
 }
 
+// Prezzo Amazon di adesso rispetto a quello abituale (mediana degli ultimi 30 giorni visti dall'app).
+function amazonLine(a) {
+  if (!a) return "";
+  const link = `<a href="${safeUrl(a.url)}" target="_blank" rel="noopener noreferrer">Amazon ${eur(a.price)}</a>`;
+  if (a.deal) return `<div class="small" style="margin-top:4px"><span class="badge good">Sconto Amazon −${a.pct}%</span>${link} · di solito ${eur(a.usual)}${a.lowest ? " · minimo degli ultimi 30 giorni" : ""}</div>`;
+  const note = a.usual == null ? `imparo il prezzo abituale: ${a.days} ${a.days === 1 ? "giorno" : "giorni"} su ${a.min_days}`
+    : a.pct <= -5 ? `più caro del solito (${eur(a.usual)})` : "prezzo abituale, nessuno sconto";
+  return `<div class="small muted" style="margin-top:4px">${link} · ${note}</div>`;
+}
+
 function renderResults() {
   const r = current, box = $("#results");
   const opts = r.options || [];
@@ -326,6 +336,7 @@ function renderResults() {
         <div>
           <h2>${esc(p.name || r.query)}</h2>
           <div class="small muted">${p.rating ? `★ ${p.rating} su ${p.rating_count} recensioni · ` : ""}${r.shops_count} negozi in ${r.seconds}s${r.cached ? " · risultato recente" : ""}</div>
+          ${amazonLine(r.amazon)}
         </div>
       </div>
     </div>
@@ -443,6 +454,7 @@ async function loadWishlist() {
             ${w.last_price == null ? whyLine(w.why) : `<div class="row between"><span class="price">${eur(w.last_price)}</span>
               ${diff < -0.009 ? `<span class="badge good">−${eur(-diff)}</span>` : diff > 0.009 ? `<span class="badge bad">+${eur(diff)}</span>` : `<span class="badge">invariato</span>`}</div>`}
             <div class="small muted">${esc(w.best_shop || "")}${w.target != null ? ` · obiettivo ${eur(w.target)}` : ""}${hit ? " · obiettivo raggiunto" : ""}</div>
+            ${amazonLine(w.amazon)}
           </div>
         </div>
         ${sparkline(w.history)}

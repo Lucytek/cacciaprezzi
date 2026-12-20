@@ -892,7 +892,8 @@ def filter_ebay(q, ebay_offers, want_used):
 
 
 async def recheck(urls, q):
-    """Ricontrollo leggero per la lista desideri: rilegge le pagine già note e interroga eBay."""
+    """Ricontrollo leggero per la lista desideri: rilegge le pagine già note e interroga eBay.
+    Restituisce (offerta migliore, offerta venduta da Amazon.it o None, pagine Idealo lette davvero)."""
     want_used = is_used(q)
     async with new_session() as session:
         pages, ebay_offers = await asyncio.gather(
@@ -908,7 +909,15 @@ async def recheck(urls, q):
         # In background il tempo non conta: l'AI ha più margine. Evita notifiche per offerte sbagliate.
         offers, _ = await ai_filter(q, offers, AI_BACKGROUND_TIMEOUT)
     offers = score_offers(dedupe(offers, want_used))
-    return cheapest_reliable(offers)
+    idealo_read = any(page and page.get("source") == "idealo" for page, _ in pages)
+    return cheapest_reliable(offers), amazon_offer(offers), idealo_read
+
+
+def amazon_offer(offers):
+    """L'offerta venduta da Amazon.it letta da Idealo. Esclusi i venditori esterni (amazon-marketplace.it),
+    che cambiano di continuo, e i prezzi Amazon riportati da altri siti, che possono essere vecchi."""
+    return next((o for o in offers if o["shop"].lower() == "amazon.it" and o.get("via") == "Idealo"
+                 and not o.get("suspicious")), None)
 
 
 AI_SEARCH_TIMEOUT = float(os.environ.get("AI_SEARCH_TIMEOUT", "12"))

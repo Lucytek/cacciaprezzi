@@ -1,6 +1,7 @@
 """Database SQLite a file singolo: storico prezzi (condiviso), lista desideri e notifiche (per utente)."""
 import json
 import sqlite3
+import statistics
 import time
 from pathlib import Path
 
@@ -23,6 +24,8 @@ CREATE TABLE IF NOT EXISTS wishlist(
 CREATE TABLE IF NOT EXISTS subs(endpoint TEXT PRIMARY KEY, data TEXT, created INTEGER, user_id INTEGER);
 CREATE TABLE IF NOT EXISTS ext_source(key TEXT PRIMARY KEY, url TEXT, checked INTEGER);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS amazon_prices(key TEXT, ts INTEGER, total REAL, url TEXT);
+CREATE INDEX IF NOT EXISTS amazon_prices_key ON amazon_prices(key, ts);
 """)
 
 
@@ -50,6 +53,9 @@ if "user_id" not in _cols("subs"):
 if "why" not in _cols("wishlist"):
     # Motivo per cui un prodotto della lista non ha prezzi (JSON), mostrato al posto di "nessun prezzo".
     _db.execute("ALTER TABLE wishlist ADD COLUMN why TEXT")
+if "amz_notified" not in _cols("wishlist"):
+    # Prezzo Amazon già segnalato con una notifica: uno sconto si annuncia una volta sola.
+    _db.execute("ALTER TABLE wishlist ADD COLUMN amz_notified REAL")
 _db.commit()
 
 
@@ -72,6 +78,45 @@ def history(key, days=365):
     rows = _db.execute("SELECT ts,total,shop FROM prices WHERE key=? AND ts>? ORDER BY ts",
                        (key, now() - days * 86400)).fetchall()
     return [dict(r) for r in rows]
+
+
+# ---------- sconti Amazon ----------
+
+AMZ_DAYS = 30        # periodo con cui si confronta il prezzo di oggi
+AMZ_MIN_DAYS = 7     # giorni di prezzi visti prima di poter parlare di sconto
+AMZ_MIN_PCT = 5      # sotto questa soglia è una normale oscillazione
+AMZ_FRESH = 24 * 3600
+
+
+def amazon_record(key, total, url):
+    """total None = Amazon non lo vende in questo momento (si segna solo quando smette)."""
+    last = _db.execute("SELECT ts,total FROM amazon_prices WHERE key=? ORDER BY ts DESC, rowid DESC LIMIT 1", (key,)).fetchone()
+    if total is None and (not last or last["total"] is None):
+        return
+    if last and last["total"] is not None and total is not None \
+            and now() - last["ts"] < 3 * 3600 and abs(last["total"] - total) < 0.01:
+        return
+    _db.execute("INSERT INTO amazon_prices VALUES(?,?,?,?)", (key, now(), total, url))
+    _db.commit()
+
+
+def amazon_info(key):
+    """Prezzo Amazon di adesso confrontato con quello abituale: la mediana dei prezzi giornalieri visti
+    nei 30 giorni precedenti, oggi escluso. None se Amazon non lo vende o il dato è vecchio."""
+    last = _db.execute("SELECT * FROM amazon_prices WHERE key=? ORDER BY ts DESC, rowid DESC LIMIT 1", (key,)).fetchone()
+    if not last or last["total"] is None or now() - last["ts"] > AMZ_FRESH:
+        return None
+    days = [r["t"] for r in _db.execute(
+        "SELECT MIN(total) t FROM amazon_prices WHERE key=? AND total IS NOT NULL AND ts>? "
+        "AND date(ts,'unixepoch','localtime')<date(?,'unixepoch','localtime') "
+        "GROUP BY date(ts,'unixepoch','localtime')", (key, now() - AMZ_DAYS * 86400, now()))]
+    out = {"price": last["total"], "url": last["url"], "days": len(days), "min_days": AMZ_MIN_DAYS,
+           "usual": None, "pct": 0, "deal": False, "lowest": False}
+    if len(days) >= AMZ_MIN_DAYS:
+        usual = round(statistics.median(days), 2)
+        pct = (usual - last["total"]) / usual * 100
+        out.update(usual=usual, pct=round(pct), deal=pct >= AMZ_MIN_PCT, lowest=last["total"] < min(days) - 0.009)
+    return out
 
 
 def ext_source_get(key):
