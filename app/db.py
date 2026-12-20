@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS ext_source(key TEXT PRIMARY KEY, url TEXT, checked IN
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS amazon_prices(key TEXT, ts INTEGER, total REAL, url TEXT);
 CREATE INDEX IF NOT EXISTS amazon_prices_key ON amazon_prices(key, ts);
+CREATE TABLE IF NOT EXISTS shop_codes(key TEXT PRIMARY KEY, ts INTEGER, data TEXT);
 """)
 
 
@@ -126,6 +127,22 @@ def ext_source_get(key):
 
 def ext_source_set(key, url):
     _db.execute("INSERT OR REPLACE INTO ext_source VALUES(?,?,?)", (key, url or "", now()))
+    _db.commit()
+
+
+# ---------- codici sconto ----------
+
+CODES_KEEP = 30 * 86400  # i negozi non più cercati si dimenticano
+
+
+def codes_get(key):
+    r = _db.execute("SELECT ts, data FROM shop_codes WHERE key=?", (key,)).fetchone()
+    return {"ts": r["ts"], "data": json.loads(r["data"])} if r else None
+
+
+def codes_set(key, data):
+    _db.execute("DELETE FROM shop_codes WHERE ts<?", (now() - CODES_KEEP,))
+    _db.execute("INSERT OR REPLACE INTO shop_codes VALUES(?,?,?)", (key, now(), json.dumps(data)))
     _db.commit()
 
 

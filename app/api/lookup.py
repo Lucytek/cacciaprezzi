@@ -1,7 +1,7 @@
 """Ricerca di un prodotto e codici sconto."""
 from aiohttp import web
 
-from .. import db, importer, search
+from .. import codes, db, importer, search
 from ..cached_search import do_search
 from .account import me
 
@@ -28,4 +28,18 @@ async def api_search(req):
 
 async def api_coupons(req):
     shops = [s for s in req.query.getall("shop", []) if s][:3]
-    return web.json_response(await search.coupons(shops))
+    return web.json_response(await codes.coupons(shops))
+
+
+async def api_codes(req):
+    """Sezione Codici: i codici confermati di un sito."""
+    site = (req.query.get("site") or "").strip()[:300]  # può essere un link intero
+    res = await codes.shop_codes(site) if len(site) >= 2 else None
+    if not res:
+        return web.json_response({"error": "Scrivi il nome del sito, per esempio zalando.it"}, status=400)
+    return web.json_response(res)
+
+
+async def api_code_shops(req):
+    """Negozi già pronti da scegliere nella sezione Codici."""
+    return web.json_response(codes.ready_shops())

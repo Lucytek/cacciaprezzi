@@ -44,7 +44,7 @@ Da sinistra: i risultati di una ricerca, lo storico prezzi con il consiglio e la
 | Risultati puliti | Esclude usato, ricondizionato e accessori, a meno che non li cerchi esplicitamente |
 | Punteggio | Prezzo 66%, affidabilità del negozio 18%, provenienza 10%, spedizione nota 6% |
 | Compra o aspetta | Storico prezzi e consiglio basato sul calendario italiano (Black Friday, saldi, Prime Day…) |
-| Codici sconto | Codici trovati online, da provare alla cassa (non verificati) |
+| Codici sconto | Sezione dedicata: tocchi un negozio pronto o scrivi il nome del sito. Solo codici usati con successo o verificati negli ultimi 14 giorni, incrociando hotdeals.com, Topnegozi e Picodi; compaiono anche sotto i risultati di una ricerca |
 | Lista desideri | Controllo automatico ogni 6 ore e notifica push quando il prezzo scende o raggiunge l'obiettivo |
 | Più utenti | Ogni account ha la sua lista desideri e le sue notifiche; gli amministratori gestiscono il server |
 | Leggera | Circa 50–90 MB di RAM, processore fermo quando non cerchi |
@@ -110,7 +110,11 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `app/search/matching.py` | Riconosce se un'offerta è del prodotto cercato |
 | `app/search/ranking.py` | Doppioni, prezzi sospetti e punteggio |
 | `app/search/ai_check.py`, `app/search/explain.py` | Controllo delle offerte dubbie e spiegazione dei risultati vuoti |
-| `app/search/price_history.py`, `app/search/discounts.py` | Storico dei prezzi Amazon e codici sconto |
+| `app/search/price_history.py` | Storico dei prezzi Amazon |
+| `app/search/shop_codes.py` | Codici sconto: lettura delle fonti, con pausa se una ci blocca |
+| `app/search/discounts.py`, `app/search/editorial_codes.py` | Lettura delle pagine di hotdeals.com, Topnegozi e Picodi |
+| `app/confirmed_codes.py` | Incrocia le fonti e sceglie i codici da proporre |
+| `app/codes.py` | Codici salvati, negozi pronti da toccare e aggiornamento graduale |
 | `app/advice.py` | Consiglio "compra o aspetta" in base a storico e calendario |
 | `app/db.py` | Database SQLite (storico e liste) |
 | `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |

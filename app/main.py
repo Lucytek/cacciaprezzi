@@ -41,6 +41,8 @@ def make_app():
         web.post("/api/notes/seen", account.api_notes_seen),
         web.get("/api/search", lookup.api_search),
         web.get("/api/coupons", lookup.api_coupons),
+        web.get("/api/codes", lookup.api_codes),
+        web.get("/api/codes/shops", lookup.api_code_shops),
         web.get("/api/wishlist", wishlist.api_wish_list),
         web.post("/api/wishlist", wishlist.api_wish_add),
         web.patch("/api/wishlist/{id:\\d+}", wishlist.api_wish_patch),

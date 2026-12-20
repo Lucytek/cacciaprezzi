@@ -131,3 +131,9 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px;padding:6px 0}
 .why-sites{font-size:13px;color:var(--muted);margin:0 0 12px}
 .why-sites a{display:inline-block;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);margin:4px 4px 0 0;color:var(--text);text-decoration:none}
 .why-line{font-size:13px;color:var(--warn);margin-top:4px}
+
+/* Negozi pronti nella sezione Codici */
+.shop-group{margin:12px 0 8px}
+.chip .count{color:var(--accent);margin-left:4px}
+.back{margin-bottom:12px}
+a.code{display:inline-flex;align-items:center;text-decoration:none}

@@ -10,7 +10,7 @@ function setMe(a) {
 }
 function showLogin() {
   loggedIn = false;
-  for (const v of ["cerca", "lista", "impostazioni"]) $("#view-" + v).hidden = true;
+  for (const v of ["cerca", "codici", "lista", "impostazioni"]) $("#view-" + v).hidden = true;
   $("#view-login").hidden = false;
   $(".tabs").hidden = true;
   $("#page-title").textContent = "Cacciaprezzi";

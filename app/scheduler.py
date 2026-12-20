@@ -1,9 +1,9 @@
-"""Lavori in sottofondo: avviso di nuova versione e controllo periodico della lista desideri."""
+"""Lavori in sottofondo: avviso di nuova versione, controllo periodico della lista desideri e dei codici sconto."""
 import asyncio
 import gc
 import logging
 
-from . import db, push
+from . import codes, db, push
 from .config import APP_VERSION, CHECK_HOURS
 from .wish_check import amazon_history_for, check_item
 
@@ -18,6 +18,8 @@ UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova vers
             "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli."),
     "1.7": ("Cacciaprezzi aggiornata alla versione 1.7",
             "Novità: ti avviso quando un prodotto della lista costa meno del solito su Amazon. Apri l'app per i dettagli."),
+    "1.8": ("Cacciaprezzi aggiornata alla versione 1.8",
+            "Novità: sezione Codici, con i codici sconto confermati dei negozi. Apri l'app per i dettagli."),
 }
 
 
@@ -57,10 +59,12 @@ async def scheduler(app):
                     if w:
                         await amazon_history_for(w)
                     break
+                await codes.refresh_one(codes.SLOW)
                 gc.collect()
             except Exception:
                 log.exception("controllo lista desideri")
             await asyncio.sleep(30 * 60)
-    task = asyncio.create_task(loop())
+    tasks = [asyncio.create_task(loop()), asyncio.create_task(codes.keep_ready())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
