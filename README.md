@@ -98,7 +98,13 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | Percorso | Ruolo |
 |---|---|
 | `app/main.py` | Server web, API e controllo periodico della lista desideri |
-| `app/search.py` | Lettura dei negozi e calcolo del punteggio |
+| `app/search/engine.py` | Flusso completo di una ricerca: da qui conviene iniziare a leggere |
+| `app/search/web.py` | Download delle pagine e motori di ricerca |
+| `app/search/shops.py` | Lettura di Idealo e delle pagine dei negozi |
+| `app/search/matching.py` | Riconosce se un'offerta è del prodotto cercato |
+| `app/search/ranking.py` | Doppioni, prezzi sospetti e punteggio |
+| `app/search/ai_check.py`, `app/search/explain.py` | Controllo delle offerte dubbie e spiegazione dei risultati vuoti |
+| `app/search/price_history.py`, `app/search/discounts.py` | Storico dei prezzi Amazon e codici sconto |
 | `app/advice.py` | Consiglio "compra o aspetta" in base a storico e calendario |
 | `app/db.py` | Database SQLite (storico e liste) |
 | `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |
@@ -106,7 +112,7 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `static/` | Interfaccia web installabile (PWA) |
 | `tools/make_icons.py` | Genera le icone dell'app |
 
-**Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search.py`.
+**Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search/shops.py`.
 
 ## Licenza
 

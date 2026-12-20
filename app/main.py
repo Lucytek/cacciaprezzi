@@ -168,7 +168,7 @@ async def api_import_add(req):
     added, new_ids = 0, []
     for it in (body.get("items") or [])[:importer.MAX_ITEMS]:
         name = str(it.get("name") or "").strip()[:120]
-        url = it.get("url") if search._is_idealo_product(it.get("url")) else None
+        url = it.get("url") if search.is_idealo_product(it.get("url")) else None
         if len(name) < 3:
             continue
         key = search.query_key(name)
