@@ -1,0 +1,10 @@
+"""Impostazioni del server: si cambiano con le variabili d'ambiente del servizio."""
+import os
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8787"))
+CHECK_HOURS = float(os.environ.get("CHECK_HOURS", "6"))
+
+APP_VERSION = "1.7"

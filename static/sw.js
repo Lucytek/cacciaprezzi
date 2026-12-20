@@ -1,5 +1,9 @@
-const CACHE = "cacciaprezzi-v20";
-const SHELL = ["/", "/style.css?v=20", "/app.js?v=20", "/manifest.webmanifest", "/icons/icon.svg?v=20", "/icons/icon-192.png?v=20"];
+const CACHE = "cacciaprezzi-v21";
+const VERSION = "?v=21";  // la stessa di index.html: cambiarle insieme a ogni modifica dei file
+const SCRIPTS = ["base", "account", "navigation", "search", "price-notes", "results", "coupons", "wishlist", "import",
+  "trend", "settings", "release-notes", "app"];
+const SHELL = ["/", "/style.css" + VERSION, ...SCRIPTS.map(n => `/js/${n}.js${VERSION}`), "/manifest.webmanifest",
+  "/icons/icon.svg" + VERSION, "/icons/icon-192.png" + VERSION];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,7 +29,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch { d = { title: "Cacciaprezzi", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Cacciaprezzi", {
-    body: d.body || "", icon: "/icons/icon-192.png?v=20", badge: "/icons/icon-192.png?v=20",
+    body: d.body || "", icon: "/icons/icon-192.png" + VERSION, badge: "/icons/icon-192.png" + VERSION,
     data: { url: d.url || "/" }, tag: d.url || "prezzi",
   }));
 });

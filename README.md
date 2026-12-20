@@ -97,7 +97,13 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 
 | Percorso | Ruolo |
 |---|---|
-| `app/main.py` | Server web, API e controllo periodico della lista desideri |
+| `app/main.py` | Avvio del server, elenco degli indirizzi e file statici |
+| `app/api/` | Risposte alle richieste, un file per argomento (accesso, ricerca, lista, importazione, notifiche, stato) |
+| `app/config.py` | Impostazioni del server e versione dell'app |
+| `app/cached_search.py` | Ricerca con cache in memoria, storico e consiglio |
+| `app/wish_check.py` | Controllo di un prodotto della lista e notifiche di ribasso |
+| `app/scheduler.py` | Controllo periodico della lista e avviso di nuova versione |
+| `app/importer.py` | Lettura della lista desideri di Amazon |
 | `app/search/engine.py` | Flusso completo di una ricerca: da qui conviene iniziare a leggere |
 | `app/search/web.py` | Download delle pagine e motori di ricerca |
 | `app/search/shops.py` | Lettura di Idealo e delle pagine dei negozi |
@@ -109,8 +115,11 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `app/db.py` | Database SQLite (storico e liste) |
 | `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |
 | `app/push.py` | Notifiche push (Web Push) e webhook |
-| `static/` | Interfaccia web installabile (PWA) |
+| `static/` | Interfaccia web installabile (PWA): `index.html`, `style.css`, `sw.js` |
+| `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `base.js` va per primo e `app.js` per ultimo |
 | `tools/make_icons.py` | Genera le icone dell'app |
+
+Quando modifichi un file in `static/`, aumenta il numero `?v=` in `index.html` e quello in `sw.js`: i telefoni scaricano così la versione nuova.
 
 **Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search/shops.py`.
 
