@@ -6,6 +6,7 @@ from aiohttp import web
 from .. import db, importer, search
 from ..wish_check import check_new
 from .account import me
+from .body import read_object
 
 
 async def api_import_parse(req):
@@ -27,7 +28,7 @@ async def api_import_parse(req):
 
 async def api_import_add(req):
     """Aggiunge alla lista i prodotti scelti. Il prezzo vero arriva al primo controllo automatico (subito)."""
-    body = await req.json()
+    body = await read_object(req)
     uid = me(req)["id"]
     keys = db.wish_keys(uid)
     added, new_ids = 0, []

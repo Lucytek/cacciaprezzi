@@ -48,9 +48,9 @@ EOF
 mkdir -p "$DIR/data" && chown "$UTENTE": "$DIR/data"
 systemctl daemon-reload
 systemctl enable --now cacciaprezzi.service
-sleep 3
 systemctl --no-pager --lines=0 status cacciaprezzi.service || true
-curl -fsS http://127.0.0.1:8787/api/health && echo
+# /api/health è solo per l'amministratore: per sapere se il server risponde si usa /api/auth, che è pubblica
+curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8787/api/auth && echo
 
 echo "== HTTPS privato con Tailscale (solo i tuoi dispositivi)"
 if tailscale serve --bg --https=443 http://127.0.0.1:8787; then

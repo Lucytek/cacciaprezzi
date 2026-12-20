@@ -8,6 +8,7 @@ from ..cached_search import do_search
 from ..config import CHECK_HOURS
 from ..wish_check import amazon_history_for, check_item
 from .account import me
+from .body import read_object
 
 
 def _my_item(req):
@@ -23,7 +24,7 @@ async def api_wish_list(req):
 
 
 async def api_wish_add(req):
-    body = await req.json()
+    body = await read_object(req)
     q = (body.get("query") or "").strip()
     if not q:
         return web.json_response({"error": "Ricerca mancante"}, status=400)
@@ -47,7 +48,7 @@ async def api_wish_patch(req):
     w = _my_item(req)
     if not w:
         return web.json_response({"error": "Non trovato"}, status=404)
-    body = await req.json()
+    body = await read_object(req)
     t = body.get("target")
     try:
         db.wish_update(w["id"], target=float(t) if t not in (None, "") else None)
