@@ -110,8 +110,4 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 
 ## Licenza
 
-[MIT](LICENSE). Realizzato da [Lucytek](https://github.com/Lucytek).
-
----
-
-Sviluppato da [Lucytek](https://github.com/Lucytek).
+[MIT](LICENSE). Sviluppato da [Lucytek](https://github.com/Lucytek).
