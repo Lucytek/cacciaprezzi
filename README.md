@@ -123,6 +123,8 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `base.js` va per primo e `app.js` per ultimo |
 | `tools/make_icons.py` | Genera le icone dell'app |
 
+A ogni nuova versione aggiorna `APP_VERSION` in `app/config.py` e, in `static/index.html`, testi e data della finestra `#notes`: compare una volta a ogni utente.
+
 Quando modifichi un file in `static/`, aumenta il numero `?v=` in `index.html` e quello in `sw.js`: i telefoni scaricano così la versione nuova.
 
 **Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search/shops.py`.
