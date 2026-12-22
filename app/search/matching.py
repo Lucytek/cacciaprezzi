@@ -129,6 +129,26 @@ def _caps(s):
     return {m.group(1).replace(",", ".") + m.group(2) for m in _cap.finditer(_norm(s))}
 
 
+def _caps_in_gb(s):
+    """Le capacità del testo in GB, così 2TB, 2000GB e 2048GB risultano uguali."""
+    out = set()
+    for cap in _caps(s):
+        size = float(cap[:-2])
+        if cap.endswith("tb"):
+            size *= 1000
+        elif size >= 1000 and size % 1024 == 0:
+            size = size / 1024 * 1000
+        out.add(size)
+    return out
+
+
+def capacity_conflict(q, name, hint):
+    """True se il nome della pagina dichiara una capacità che non c'è né nella ricerca né nel testo di aiuto.
+    Esempio: indirizzo "ssd-crucial-2-tb-p310" ma prodotto in vendita "Crucial P310 da 500 GB"."""
+    wanted, sold = _caps_in_gb(q), _caps_in_gb(name)
+    return bool(wanted and sold) and not sold & (wanted | _caps_in_gb(hint))
+
+
 def is_accessory(q, title):
     m = ACCESSORY.search(title or "")
     return bool(m) and not ACCESSORY.search(q)
@@ -179,10 +199,14 @@ def page_hint(q, name, url, result_title):
     al nome. Esempio: lego.com chiama il set 75457 solo "Super Star Destroyer Executor"."""
     if relevant(q, name):
         return ""
-    if result_title and relevant(q, result_title) and not is_accessory(q, result_title):
+
+    def helps(text):
+        return text and relevant(q, text) and not is_accessory(q, text) and not capacity_conflict(q, name, text)
+
+    if helps(result_title):
         return result_title[:120]
     slug = urllib.parse.urlparse(url).path.rsplit("/", 1)[-1]
     slug = re.sub(r"\.(html?|php|aspx)$", "", slug).replace("-", " ").replace("_", " ")
-    if slug and relevant(q, slug) and not is_accessory(q, slug):
+    if helps(slug):
         return slug[:120]
     return ""

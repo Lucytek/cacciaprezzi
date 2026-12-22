@@ -17,6 +17,7 @@ UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova vers
     "1.8": "Novità: sezione Codici, con i codici sconto confermati dei negozi. Apri l'app per i dettagli.",
     "1.9": "Password dimenticata? Ora c'è il codice di recupero\nPuoi eliminare il tuo account dall'app\nNuova pagina Privacy e assistenza",
     "2.0": "Ora chiunque può creare il suo account\nCerca un prodotto dal codice a barre\nCondividi l'offerta migliore\nScarica la tua lista in un file",
+    "2.0.1": "Corretta la ricerca: non propone più una capacità diversa da quella cercata",
 }
 
 
