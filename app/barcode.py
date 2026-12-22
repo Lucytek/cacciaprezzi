@@ -4,7 +4,7 @@ import collections
 import re
 
 from . import importer
-from .search import web
+from .search import public_web, web
 from .search.common import domain
 
 # Open Food Facts: banca dati libera dei prodotti alimentari, con API pubblica fatta per questo uso.
@@ -25,7 +25,7 @@ def is_barcode(text):
 
 async def _from_open_food_facts(session, code):
     try:
-        r = await session.get(OFF_URL.format(code), headers=OFF_HEADERS, timeout=8)
+        r = await public_web.get(session, OFF_URL.format(code), headers=OFF_HEADERS, timeout=8)
         p = (r.json() or {}).get("product") if r.status_code == 200 else None
     except Exception:
         return None

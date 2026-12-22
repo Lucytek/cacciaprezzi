@@ -8,6 +8,7 @@ import urllib.parse
 from curl_cffi.requests import AsyncSession
 from selectolax.lexbor import LexborHTMLParser as HTML
 
+from . import public_web
 from .common import EXTRA_EU, HEADERS, TIMEOUT, clean_text, domain
 from .matching import mentions
 
@@ -33,7 +34,7 @@ class Fetcher:
     async def get(self, session, url, **kw):
         async with self.sem:
             try:
-                r = await session.get(url, timeout=TIMEOUT, headers=HEADERS, **kw)
+                r = await public_web.get(session, url, timeout=TIMEOUT, headers=HEADERS, **kw)
                 if r.status_code != 200:
                     return None
                 return r.text
@@ -42,6 +43,14 @@ class Fetcher:
 
 
 fetcher = Fetcher()
+
+
+# Comandi dei motori di ricerca, come "site:": farebbero scegliere a chi cerca quale sito il server deve aprire.
+_OPERATORS = re.compile(r"\b(?:site|(?:all)?in(?:url|title|text|body|anchor)|url|ip|domain|hostname|filetype|ext|feed|related|link|cache)\s*:", re.I)
+
+
+def plain_words(q):
+    return _OPERATORS.sub(" ", q)
 
 
 def new_session():
@@ -140,7 +149,7 @@ async def discover(session, q, titles=None, info=None):
     Se si passa `info`, riceve "reached" (motori raggiungibili) e "elsewhere": i siti che hanno il prodotto
     ma non si possono leggere (Amazon, AliExpress…), per spiegare all'utente dove si trova."""
     # Una sola ricerca web, per trovare negozi fuori da Idealo (i motori limitano chi cerca troppo).
-    found, reached = await web_search_ex(session, f"{q} prezzo")
+    found, reached = await web_search_ex(session, f"{plain_words(q)} prezzo")
     results = [found]
     if info is not None:
         info["reached"] = reached

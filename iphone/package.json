@@ -2,6 +2,7 @@
   "name": "cacciaprezzi-iphone",
   "version": "2.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Versione per iPhone di Cacciaprezzi",
   "author": "Lucytek",
   "type": "module",

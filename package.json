@@ -1,0 +1,15 @@
+{
+  "name": "cacciaprezzi",
+  "version": "2.0.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Strumento che compatta l'interfaccia prima di pubblicarla",
+  "author": "Lucytek",
+  "type": "module",
+  "scripts": {
+    "pubblica": "node tools/pubblica.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

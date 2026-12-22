@@ -5,6 +5,7 @@ import time
 import urllib.parse
 from collections import Counter
 
+from . import public_web
 from .common import HEADERS, TIMEOUT
 from .discounts import HOTDEALS, parse_hotdeals
 from .editorial_codes import PICODI, TOPNEGOZI, parse_picodi, parse_topnegozi
@@ -48,7 +49,7 @@ async def _get(session, source, url):
     if source_paused(source):
         return 0, ""
     try:
-        r = await session.get(url, timeout=TIMEOUT, headers=HEADERS)
+        r = await public_web.get(session, url, timeout=TIMEOUT, headers=HEADERS)
     except Exception:
         return 0, ""
     if "/verify" in str(r.url) or r.status_code in (403, 429):

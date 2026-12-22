@@ -7,6 +7,18 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 DATA.mkdir(exist_ok=True)
+
+
+def _only_owner():
+    """Database e cartella leggibili solo dall'utente del servizio. I file -wal e -shm che SQLite crea dopo
+    prendono gli stessi permessi del database: per questo si fa prima di aprirlo."""
+    DATA.chmod(0o700)
+    (DATA / "prezzi.db").touch()
+    for file in DATA.glob("prezzi.db*"):
+        file.chmod(0o600)
+
+
+_only_owner()
 _db = sqlite3.connect(DATA / "prezzi.db", check_same_thread=False)
 _db.row_factory = sqlite3.Row
 _db.executescript("""

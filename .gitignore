@@ -17,3 +17,6 @@ __pycache__/
 # Versione per iPhone: file scaricati e generati
 node_modules/
 iphone/www/
+
+# Copia compattata dell'interfaccia: la crea npm run pubblica
+pubblicata/

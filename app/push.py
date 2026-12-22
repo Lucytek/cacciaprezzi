@@ -3,12 +3,26 @@ import asyncio
 import base64
 import json
 import os
+import urllib.parse
 
 from . import db
 
 KEY_FILE = db.DATA / "vapid_private.pem"
 PUB_FILE = db.DATA / "vapid_public.txt"
 CONTACT = os.environ.get("PUSH_CONTACT", "mailto:admin@localhost")
+
+# I servizi di notifica dei browser: l'indirizzo lo manda il telefono, e senza elenco il server scriverebbe ovunque.
+SERVICES = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com")
+
+
+def is_push_service(endpoint):
+    try:
+        u = urllib.parse.urlsplit(endpoint)
+        host, port = u.hostname or "", u.port
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return (u.scheme == "https" and port in (None, 443) and "@" not in u.netloc and "\\" not in endpoint
+            and any(host == s or host.endswith("." + s) for s in SERVICES))
 
 
 def _ensure_keys():
@@ -37,6 +51,8 @@ def _send_sync(payload, user_id):
     _ensure_keys()
     sent = 0
     for sub in db.sub_for(user_id):
+        if not is_push_service(sub.get("endpoint")):
+            continue
         try:
             webpush(sub, json.dumps(payload), vapid_private_key=str(KEY_FILE),
                     vapid_claims={"sub": CONTACT}, ttl=86400, timeout=10)

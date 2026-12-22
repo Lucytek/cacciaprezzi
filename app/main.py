@@ -9,18 +9,32 @@ from .config import HOST, PORT, STATIC
 from .scheduler import scheduler
 
 
+SECURITY = {
+    # Solo file nostri. Fanno eccezione le foto dei prodotti: arrivano dai siti dei negozi, che cambiano a ogni ricerca.
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                               "img-src 'self' https:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+                               "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+async def protect(req, resp):
+    """Vale per tutte le risposte, errori compresi."""
+    resp.headers.update(SECURITY)
+    resp.headers.popall("Server", None)  # direbbe le versioni di Python e aiohttp
+
+
 @web.middleware
-async def headers_mw(req, handler):
+async def cache_mw(req, handler):
     resp = await handler(req)
-    resp.headers["X-Frame-Options"] = "DENY"
-    resp.headers["Referrer-Policy"] = "no-referrer"
-    resp.headers["Strict-Transport-Security"] = "max-age=31536000"
     p = req.path
     if p.startswith("/api/") or p in ("/", "/index.html", "/sw.js", "/privacy", "/privacy.html", "/privacy-iphone", "/privacy-iphone.html"):
         resp.headers["Cache-Control"] = "no-cache"
     else:
         resp.headers["Cache-Control"] = "public, max-age=86400"
-    resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
 
 
@@ -41,7 +55,7 @@ async def sw(req):
 
 
 def make_app():
-    app = web.Application(middlewares=[headers_mw, phone.phone_mw, account.auth_mw], client_max_size=64 * 1024)
+    app = web.Application(middlewares=[cache_mw, phone.phone_mw, account.auth_mw], client_max_size=64 * 1024)
     app.add_routes([
         web.get("/api/auth", account.api_auth),
         web.post("/api/login", account.api_login),
@@ -75,6 +89,7 @@ def make_app():
         web.get("/sw.js", sw),
     ])
     app.router.add_static("/", STATIC, show_index=False)
+    app.on_response_prepare.append(protect)
     app.cleanup_ctx.append(scheduler)
     return app
 

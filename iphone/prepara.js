@@ -4,6 +4,7 @@
 import { cpSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compatta } from "../tools/compatta.js";
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const STATIC = join(QUI, "..", "static"), WWW = join(QUI, "www"), JS = join(WWW, "js"), PAGINA = join(WWW, "index.html");
@@ -33,6 +34,15 @@ function scriviIndirizzo(server) {
   writeFileSync(file, testo.replace(SEGNAPOSTO, JSON.stringify(server)));
 }
 
+// Solo file dell'app e chiamate al nostro server: nell'app iPhone le foto dei negozi non ci sono.
+function aggiungiRegole(file, server) {
+  const regole = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; ` +
+    `connect-src 'self' ${server}; base-uri 'none'; form-action 'none'`;
+  const testo = readFileSync(file, "utf8"), segno = '<meta charset="utf-8">';
+  if (testo.split(segno).length !== 2) throw new Error("Manca il posto delle regole in " + basename(file));
+  writeFileSync(file, testo.replace(segno, `${segno}\n<meta http-equiv="Content-Security-Policy" content="${regole}">`));
+}
+
 function togliScriptNonUsati(pagina) {
   const usati = new Set([...pagina.matchAll(/src="\/js\/([^"?]+)/g)].map(m => m[1])), presenti = readdirSync(JS);
   for (const f of usati) if (!presenti.includes(f)) throw new Error("Manca js/" + f);
@@ -48,4 +58,6 @@ const pagina = paginaIphone(readFileSync(PAGINA, "utf8"));
 writeFileSync(PAGINA, pagina);
 togliScriptNonUsati(pagina);
 scriviIndirizzo(server);
+for (const file of [PAGINA, join(WWW, "privacy.html")]) aggiungiRegole(file, server);
+await compatta(WWW);
 console.log("App copiata in www/");

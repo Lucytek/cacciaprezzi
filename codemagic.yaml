@@ -19,7 +19,7 @@ workflows:
         bundle_identifier: com.lucytek.cacciaprezzi
     scripts:
       - name: Prepara i file dell'app
-        script: npm ci && npm run prepara
+        script: npm ci --prefix .. && npm ci && npm run prepara
       - name: Numero di compilazione, sempre diverso
         script: sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
       - name: Firma

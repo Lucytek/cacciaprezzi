@@ -7,7 +7,7 @@
 <p align="center">Trova l'offerta migliore tra i negozi online che spediscono in Italia, con storico prezzi e avvisi sul telefono</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Lucytek/cacciaprezzi?style=flat-square" alt="Licenza MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licenza-tutti%20i%20diritti%20riservati-555?style=flat-square" alt="Tutti i diritti riservati"></a>
   <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/app-PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="Progressive Web App">
   <img src="https://img.shields.io/badge/self--hosted-Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Self-hosted su Linux">
@@ -23,7 +23,7 @@
 </p>
 
 > [!NOTE]
-> Progetto personale, pensato per girare su un piccolo server di casa e aprirsi dal telefono. Legge pagine pubbliche dei negozi: usalo per uso personale e nel rispetto delle condizioni d'uso dei siti.
+> Progetto personale, pensato per girare su un piccolo server di casa e aprirsi dal telefono. Legge pagine pubbliche dei negozi: va usato solo per uso personale e nel rispetto delle condizioni d'uso dei siti.
 
 ## Vetrina
 
@@ -104,12 +104,14 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `app/main.py` | Avvio del server, elenco degli indirizzi e file statici |
 | `app/api/` | Risposte alle richieste, un file per argomento (accesso, ricerca, lista, importazione, notifiche, stato) |
 | `app/config.py` | Impostazioni del server e versione dell'app |
+| `app/published.py` | Sceglie l'interfaccia da mostrare: la copia compattata, oppure `static/` se manca |
 | `app/cached_search.py` | Ricerca con cache in memoria, storico e consiglio |
 | `app/wish_check.py` | Controllo di un prodotto della lista e notifiche di ribasso |
 | `app/scheduler.py` | Controllo periodico della lista e avviso di nuova versione |
 | `app/importer.py` | Lettura della lista desideri di Amazon |
 | `app/search/engine.py` | Flusso completo di una ricerca: da qui conviene iniziare a leggere |
 | `app/search/web.py` | Download delle pagine e motori di ricerca |
+| `app/search/public_web.py` | Apre le pagine esterne solo se portano a siti pubblici, anche dopo un rinvio |
 | `app/search/shops.py` | Lettura di Idealo e delle pagine dei negozi |
 | `app/search/matching.py` | Riconosce se un'offerta è del prodotto cercato |
 | `app/search/ranking.py` | Doppioni, prezzi sospetti e punteggio |
@@ -133,6 +135,7 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `iphone/` | Versione per l'App Store fatta con Capacitor: `prepara.js` unisce l'interfaccia di `static/` e il codice di `iphone/app/`, e ci scrive l'indirizzo del server preso dalla variabile `CACCIAPREZZI_SERVER` |
 | `iphone/app/` | Solo per iPhone: file dei dati (`data-file.js`, `data-format.js`), lista e storico (`phone-wishlist.js`), chiamate al server (`phone-api.js`), aggiornamento dei prezzi, copie, codice a barre |
 | `codemagic.yaml` | Compilazione della versione per iPhone su un Mac online |
+| `tools/compatta.js`, `tools/pubblica.js` | Compattano l'interfaccia per la pubblicazione e per l'app iPhone |
 | `tools/make_icons.py` | Genera le icone dell'app |
 
 A ogni nuova versione aggiorna `APP_VERSION` in `app/config.py` e, in `static/index.html`, testi e data della finestra `#notes`: compare una volta a ogni utente. Il testo della notifica di aggiornamento si scrive in `UPDATE_PUSH` (`app/scheduler.py`) e parte da sola al riavvio del servizio.
@@ -141,8 +144,19 @@ In `static/index.html` le parti tra `<!--web-->` e `<!--/web-->` esistono solo n
 
 Quando modifichi un file in `static/`, aumenta il numero `?v=` in `index.html` e quello in `sw.js`: i telefoni scaricano così la versione nuova.
 
+Il codice in `static/` resta leggibile: agli utenti arriva una copia compattata, che non sta nel repository. Per aggiornare il servizio, dopo `git pull` nella sua cartella, da un clone con gli stessi file:
+
+```sh
+npm ci && npm run pubblica -- ~/prezzi
+sudo systemctl restart cacciaprezzi
+```
+
+La copia ha come nome l'impronta dei file di partenza. Al riavvio il server usa solo quella giusta; se manca mostra `static/` e lo scrive nel log. Per controllare cosa è online si ricrea la copia e si confrontano i file.
+
 **Limiti noti:** Amazon, eBay, Trovaprezzi ed Euronics bloccano le letture automatiche senza browser, quindi i loro prezzi arrivano solo quando compaiono su Idealo. Se un sito cambia grafica, va aggiornata la parte che lo legge in `app/search/shops.py`.
 
 ## Licenza
 
-[MIT](LICENSE). Sviluppato da [Lucytek](https://github.com/Lucytek).
+Copyright (c) 2026 Lucytek. [Tutti i diritti riservati](LICENSE). Le librerie di altri autori restano soggette alle loro licenze.
+
+Sviluppato da [Lucytek](https://github.com/Lucytek).

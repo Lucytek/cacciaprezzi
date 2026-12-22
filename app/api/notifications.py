@@ -12,7 +12,7 @@ async def api_push_key(req):
 
 async def api_push_sub(req):
     sub = await read_object(req)
-    if not sub.get("endpoint"):
+    if not push.is_push_service(sub.get("endpoint")):
         return web.json_response({"error": "Iscrizione non valida"}, status=400)
     db.sub_add(sub, me(req)["id"])
     return web.json_response({"ok": True})
