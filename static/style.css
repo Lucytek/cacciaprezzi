@@ -137,3 +137,10 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px;padding:6px 0}
 .chip .count{color:var(--accent);margin-left:4px}
 .back{margin-bottom:12px}
 a.code{display:inline-flex;align-items:center;text-decoration:none}
+
+/* Account: conferme con password, codice di recupero, pulsanti di eliminazione */
+.center{text-align:center}
+button.danger{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.confirm{margin-top:10px;display:grid;gap:8px}
+.recovery-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;letter-spacing:1px;text-align:center;background:var(--accent-bg);color:var(--accent-text);border-radius:10px;padding:14px 8px;user-select:all;-webkit-user-select:all;word-break:break-all}
+.privacy ul{padding-left:20px;margin:6px 0}.privacy li{margin-bottom:6px}

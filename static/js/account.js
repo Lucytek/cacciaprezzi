@@ -2,16 +2,29 @@
 "use strict";
 
 let loggedIn = false;
-let me = { username: "", is_admin: false };
+let me = { username: "", is_admin: false, has_recovery: false };
 function setMe(a) {
-  me = { username: a.username || "", is_admin: !!a.is_admin };
+  me = { username: a.username || "", is_admin: !!a.is_admin, has_recovery: !!a.has_recovery };
   $("#server-card").hidden = !me.is_admin;
   $("#account-name").textContent = me.username ? `Accesso come ${me.username}${me.is_admin ? " (amministratore)" : ""}` : "";
+  $("#rec-status").textContent = me.has_recovery ? "Ce l'hai già. Se l'hai perso puoi crearne uno nuovo."
+    : "Non ce l'hai ancora: crealo adesso, ti serve se dimentichi la password.";
+}
+// Dopo un accesso riuscito (con la password o con il codice di recupero).
+function enterApp(d) {
+  setMe(d);
+  maybeShowNotes(d);
+  loggedIn = true;
+  $("#view-login").hidden = true;
+  $(".tabs").hidden = false;
+  start();
 }
 function showLogin() {
   loggedIn = false;
   for (const v of ["cerca", "codici", "lista", "impostazioni"]) $("#view-" + v).hidden = true;
   $("#view-login").hidden = false;
+  $("#login-form").hidden = false;
+  $("#recover-form").hidden = true;
   $(".tabs").hidden = true;
   $("#page-title").textContent = "Cacciaprezzi";
   setMe({});
@@ -30,12 +43,7 @@ $("#login-form").addEventListener("submit", async e => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $("#login-err").textContent = d.error || "Accesso non riuscito"; return; }
     $("#login-pw").value = "";
-    setMe(d);
-    maybeShowNotes(d);
-    loggedIn = true;
-    $("#view-login").hidden = true;
-    $(".tabs").hidden = false;
-    start();
+    enterApp(d);
   } finally { btn.disabled = false; }
 });
 

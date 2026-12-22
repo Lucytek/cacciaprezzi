@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg?v=27" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=27">
-<link rel="stylesheet" href="/style.css?v=27">
+<link rel="icon" href="/icons/icon.svg?v=28" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=28">
+<link rel="stylesheet" href="/style.css?v=28">
 </head>
 <body>
 <header class="top">
@@ -28,7 +28,20 @@
       <input id="login-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
       <div class="err" id="login-err"></div>
       <button class="primary" type="submit" style="width:100%;margin-top:10px">Accedi</button>
+      <p class="small center"><a href="#" id="forgot-open">Password dimenticata?</a></p>
     </form>
+    <form id="recover-form" class="card" novalidate hidden>
+      <h2>Nuova password</h2>
+      <p class="small muted">Scrivi il nome utente e il codice di recupero che hai salvato. Se non ce l'hai, chiedi un codice nuovo a chi gestisce l'app.</p>
+      <input id="rec-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nome utente" aria-label="Nome utente" style="margin-bottom:8px">
+      <input id="rec-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Codice di recupero, es. AB12-CD34-…" aria-label="Codice di recupero" style="margin-bottom:8px">
+      <input id="rec-pw" type="password" autocomplete="new-password" placeholder="Nuova password (almeno 10 caratteri)" aria-label="Nuova password" style="margin-bottom:8px">
+      <input id="rec-pw2" type="password" autocomplete="new-password" placeholder="Ripeti la nuova password" aria-label="Ripeti la nuova password">
+      <div class="err" id="rec-err"></div>
+      <button class="primary" type="submit" style="width:100%;margin-top:10px">Cambia password ed entra</button>
+      <p class="small center"><a href="#" id="forgot-close">Torna all'accesso</a></p>
+    </form>
+    <p class="small center"><a href="/privacy">Privacy e assistenza</a></p>
   </section>
 
   <section id="view-cerca" class="view" hidden>
@@ -94,9 +107,32 @@
     <div class="card">
       <h2>Account</h2>
       <p class="small muted" id="account-name"></p>
-      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.8</span> · <a href="#" id="notes-open">Novità</a></p>
+      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.9</span> · <a href="#" id="notes-open">Novità</a></p>
       <button id="logout">Esci da questo dispositivo</button>
     </div>
+    <div class="card">
+      <h2>Codice di recupero</h2>
+      <p class="small muted" id="rec-status"></p>
+      <button id="rec-open">Crea un codice nuovo</button>
+      <div id="rec-confirm" class="confirm" hidden>
+        <p class="small">Il codice vecchio smetterà di valere. Scrivi la tua password per confermare.</p>
+        <input id="rec-new-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password per creare il codice">
+        <div class="err" id="rec-new-err"></div>
+        <div class="row gap"><button class="primary" id="rec-yes">Crea codice</button><button id="rec-no">Annulla</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Elimina account</h2>
+      <p class="small muted">Cancella per sempre il tuo account, la tua lista desideri e le notifiche su tutti i dispositivi. Non si può annullare.</p>
+      <button class="danger" id="del-open">Elimina il mio account</button>
+      <div id="del-confirm" class="confirm" hidden>
+        <p class="small">Scrivi la tua password per confermare l'eliminazione definitiva.</p>
+        <input id="del-pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password per eliminare l'account">
+        <div class="err" id="del-err"></div>
+        <div class="row gap"><button class="danger" id="del-yes">Elimina per sempre</button><button id="del-no">Annulla</button></div>
+      </div>
+    </div>
+    <p class="small center"><a href="/privacy">Privacy e assistenza</a></p>
   </section>
 </main>
 
@@ -112,34 +148,44 @@
     <button class="modal-x" id="notes-x" aria-label="Chiudi le novità">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="badge good">Versione <span class="notes-ver">1.8</span> · <time datetime="2026-12-20">20 dicembre 2026</time></div>
+    <div class="badge good">Versione <span class="notes-ver">1.9</span> · <time datetime="2026-12-22">22 dicembre 2026</time></div>
     <h2 id="notes-title">Novità di questa versione</h2>
-    <p class="small">Nuova sezione <b>Codici</b>: prima di comprare, controlla se c'è un codice sconto.</p>
+    <p class="small">Il tuo account ora si gestisce tutto dall'app.</p>
     <ul class="notes-list small">
-      <li><b>Scegli o scrivi:</b> tocca uno dei negozi già pronti, divisi per categoria, oppure scrivi il nome del sito o incolla un link.</li>
-      <li><b>Numeri già pronti:</b> accanto al negozio vedi quanti codici confermati ha. Si aggiornano da soli ogni giorno.</li>
-      <li><b>Solo codici confermati:</b> usati con successo o verificati negli ultimi 14 giorni. In cima quelli confermati da più fonti.</li>
-      <li><b>Copia o apri:</b> tocca un codice per copiarlo. Se vedi solo le ultime lettere (es. “…E20”), il pulsante apre il sito dove trovi quello intero.</li>
-      <li><b>Da sapere:</b> alcuni codici valgono solo per certi prodotti o nuovi clienti. Provalo alla cassa, prima di pagare.</li>
+      <li><b>Codice di recupero:</b> in Impostazioni crea il tuo codice e salvalo. Se dimentichi la password, nell'accesso tocca “Password dimenticata?” e usa il codice.</li>
+      <li><b>Elimina account:</b> in Impostazioni puoi cancellare per sempre account, lista desideri e notifiche, confermando con la password.</li>
+      <li><b>Privacy e assistenza:</b> una pagina spiega quali dati salviamo e a chi scrivere. La trovi nell'accesso e in Impostazioni.</li>
+      <li><b>Più sicurezza:</b> dopo troppi tentativi sbagliati l'accesso e il recupero si bloccano per 15 minuti.</li>
     </ul>
     <button class="primary" id="notes-ok" style="width:100%">Ho capito</button>
   </div>
 </div>
 
+<div id="code" class="modal-bg" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="code-title">
+    <h2 id="code-title">Il tuo codice di recupero</h2>
+    <p class="small">Ti serve se dimentichi la password. Salvalo in un posto sicuro, per esempio nelle note o in un gestore di password: <b>non verrà più mostrato</b>.</p>
+    <p class="recovery-code" id="code-val"></p>
+    <div class="row gap"><button id="code-copy">Copia</button><button class="primary" id="code-ok" style="flex:1">L'ho salvato</button></div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/js/base.js?v=27" defer></script>
-<script src="/js/account.js?v=27" defer></script>
-<script src="/js/navigation.js?v=27" defer></script>
-<script src="/js/search.js?v=27" defer></script>
-<script src="/js/price-notes.js?v=27" defer></script>
-<script src="/js/results.js?v=27" defer></script>
-<script src="/js/coupons.js?v=27" defer></script>
-<script src="/js/codes.js?v=27" defer></script>
-<script src="/js/wishlist.js?v=27" defer></script>
-<script src="/js/import.js?v=27" defer></script>
-<script src="/js/trend.js?v=27" defer></script>
-<script src="/js/settings.js?v=27" defer></script>
-<script src="/js/release-notes.js?v=27" defer></script>
-<script src="/js/app.js?v=27" defer></script>
+<script src="/js/base.js?v=28" defer></script>
+<script src="/js/account.js?v=28" defer></script>
+<script src="/js/navigation.js?v=28" defer></script>
+<script src="/js/search.js?v=28" defer></script>
+<script src="/js/price-notes.js?v=28" defer></script>
+<script src="/js/results.js?v=28" defer></script>
+<script src="/js/coupons.js?v=28" defer></script>
+<script src="/js/codes.js?v=28" defer></script>
+<script src="/js/wishlist.js?v=28" defer></script>
+<script src="/js/import.js?v=28" defer></script>
+<script src="/js/trend.js?v=28" defer></script>
+<script src="/js/settings.js?v=28" defer></script>
+<script src="/js/recovery.js?v=28" defer></script>
+<script src="/js/delete-account.js?v=28" defer></script>
+<script src="/js/release-notes.js?v=28" defer></script>
+<script src="/js/app.js?v=28" defer></script>
 </body>
 </html>

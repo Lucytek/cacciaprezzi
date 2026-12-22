@@ -1,12 +1,14 @@
 """Accesso: login, uscita, note di aggiornamento e protezione delle API."""
 import asyncio
+import json
 
 from aiohttp import web
 
-from .. import auth
+from .. import auth, recovery
 from ..config import APP_VERSION
 
-PUBLIC_API = {"/api/login", "/api/auth"}
+PUBLIC_API = {"/api/login", "/api/auth", "/api/recover"}
+MIN_PASSWORD = 10
 
 
 def me(req):
@@ -19,6 +21,7 @@ async def api_auth(req):
                               "username": u["username"] if u else None,
                               "is_admin": bool(u and u["is_admin"]),
                               "version": APP_VERSION,
+                              "has_recovery": bool(u) and recovery.has_code(u["id"]),
                               "show_notes": bool(u) and u.get("notes_seen") != APP_VERSION})
 
 
@@ -47,12 +50,37 @@ async def api_login(req):
         await asyncio.sleep(1)  # rallenta i tentativi automatici
         return web.json_response({"error": "Nome utente o password errati."}, status=401)
     auth.clear_fails(ip)
+    return logged_in(req, user)
+
+
+def logged_in(req, user, **extra):
+    """Risposta di accesso riuscito: apre una sessione e la salva nel cookie."""
     token = auth.new_session(user["id"], req.headers.get("User-Agent", ""))
     resp = web.json_response({"ok": True, "username": user["username"], "is_admin": bool(user["is_admin"]),
-                              "version": APP_VERSION, "show_notes": user.get("notes_seen") != APP_VERSION})
+                              "version": APP_VERSION, "has_recovery": recovery.has_code(user["id"]),
+                              "show_notes": user.get("notes_seen") != APP_VERSION, **extra})
     resp.set_cookie(auth.COOKIE, token, max_age=auth.SESSION_DAYS * 86400, httponly=True,
                     secure=True, samesite="Strict", path="/")
     return resp
+
+
+async def confirm_password(req, password):
+    """Errore 403 se la password non è quella dell'utente collegato. Conta come tentativo sbagliato,
+    così chi trova un telefono già collegato non può provare password all'infinito."""
+    ip = auth.client_ip(req)
+    wait = auth.blocked(ip)
+    if wait:
+        raise web.HTTPTooManyRequests(text=_err(f"Troppi tentativi. Riprova tra {max(1, wait // 60)} minuti."),
+                                      content_type="application/json")
+    if not await asyncio.to_thread(auth.check_password, me(req)["id"], str(password or "")[:200]):
+        auth.record_fail(ip)
+        await asyncio.sleep(1)
+        raise web.HTTPForbidden(text=_err("Password errata.", "badpwd"), content_type="application/json")
+    auth.clear_fails(ip)
+
+
+def _err(msg, code=None):
+    return json.dumps({"error": msg, "code": code} if code else {"error": msg})
 
 
 async def api_logout(req):

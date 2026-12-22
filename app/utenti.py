@@ -7,6 +7,7 @@ Uso (dal mini PC):
   ./venv/bin/python -m app.utenti password NOME            # cambia password
   ./venv/bin/python -m app.utenti rinomina VECCHIO NUOVO
   ./venv/bin/python -m app.utenti admin NOME si|no         # dà o toglie il ruolo amministratore
+  ./venv/bin/python -m app.utenti codice NOME              # nuovo codice di recupero della password
   ./venv/bin/python -m app.utenti elimina NOME             # cancella account, lista e notifiche
 Dopo aggiungi/rinomina/elimina non serve riavviare il servizio.
 """
@@ -14,7 +15,7 @@ import datetime as dt
 import getpass
 import sys
 
-from . import auth
+from . import auth, recovery
 
 
 def ask_password():
@@ -24,6 +25,11 @@ def ask_password():
     if p1 != getpass.getpass("Ripeti la password: "):
         sys.exit("Le due password non coincidono.")
     return p1
+
+
+def print_code(uid):
+    """Il codice serve se si dimentica la password: va consegnato alla persona, qui non resta salvato."""
+    print(f"Codice di recupero: {recovery.new_code(uid)}  (consegnalo alla persona: non verrà più mostrato)")
 
 
 def main(argv):
@@ -43,11 +49,17 @@ def main(argv):
                 sys.exit("Nome non valido: 3-32 caratteri tra lettere minuscole, numeri, punto, trattino.")
             auth.add_user(args[0], ask_password(), admin="--admin" in args)
             print(f"Utente {args[0].lower()} creato.")
+            print_code(auth.find_user(args[0])["id"])
         elif cmd == "password" and args:
             if not auth.find_user(args[0]):
                 sys.exit("Utente inesistente.")
             auth.set_password(args[0], ask_password())
             print("Password cambiata. Quell'utente dovrà rifare l'accesso sui suoi dispositivi.")
+        elif cmd == "codice" and args:
+            u = auth.find_user(args[0])
+            if not u:
+                sys.exit("Utente inesistente.")
+            print_code(u["id"])
         elif cmd == "rinomina" and len(args) == 2:
             auth.rename_user(args[0], args[1])
             print(f"Ora si chiama {args[1].lower()}.")

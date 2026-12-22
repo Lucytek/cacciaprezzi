@@ -15,6 +15,7 @@ UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova vers
     "1.6": "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli.",
     "1.7": "Novità: ti avviso quando un prodotto della lista costa meno del solito su Amazon. Apri l'app per i dettagli.",
     "1.8": "Novità: sezione Codici, con i codici sconto confermati dei negozi. Apri l'app per i dettagli.",
+    "1.9": "Password dimenticata? Ora c'è il codice di recupero\nPuoi eliminare il tuo account dall'app\nNuova pagina Privacy e assistenza",
 }
 
 

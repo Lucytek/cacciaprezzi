@@ -47,6 +47,7 @@ Da sinistra: i risultati di una ricerca, lo storico prezzi con il consiglio e la
 | Codici sconto | Sezione dedicata: tocchi un negozio pronto o scrivi il nome del sito. Solo codici usati con successo o verificati negli ultimi 14 giorni, incrociando hotdeals.com, Topnegozi e Picodi; compaiono anche sotto i risultati di una ricerca |
 | Lista desideri | Controllo automatico ogni 6 ore e notifica push quando il prezzo scende o raggiunge l'obiettivo |
 | Più utenti | Ogni account ha la sua lista desideri e le sue notifiche; gli amministratori gestiscono il server |
+| Account | Codice di recupero per la password dimenticata (senza email), eliminazione dell'account dall'app, pagina Privacy e assistenza (`/privacy`) |
 | Leggera | Circa 50–90 MB di RAM, processore fermo quando non cerchi |
 
 ## Installazione
@@ -86,7 +87,7 @@ sudo tailscale funnel reset && sudo tailscale serve --bg --https=443 http://127.
 | Stato | `systemctl status cacciaprezzi` |
 | Log | `journalctl -u cacciaprezzi -n 50` |
 | Riavvio dopo modifiche | `sudo systemctl restart cacciaprezzi` |
-| Account | `./venv/bin/python -m app.utenti elenco \| aggiungi NOME [--admin] \| password NOME \| elimina NOME` |
+| Account | `./venv/bin/python -m app.utenti elenco \| aggiungi NOME [--admin] \| password NOME \| codice NOME \| elimina NOME` |
 | Rinominare il server in Tailscale | `sudo bash rinomina.sh NUOVO_NOME` |
 
 Opzioni del servizio: `CHECK_HOURS` (ogni quante ore ricontrollare la lista desideri), `NOTIFY_WEBHOOK` (inoltro facoltativo delle notifiche, per esempio verso n8n), `HOST` e `PORT`.
@@ -118,8 +119,9 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `app/advice.py` | Consiglio "compra o aspetta" in base a storico e calendario |
 | `app/db.py` | Database SQLite (storico e liste) |
 | `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |
+| `app/recovery.py`, `app/api/self_service.py` | Codice di recupero della password ed eliminazione dell'account dall'app |
 | `app/push.py` | Notifiche push (Web Push) e webhook |
-| `static/` | Interfaccia web installabile (PWA): `index.html`, `style.css`, `sw.js` |
+| `static/` | Interfaccia web installabile (PWA): `index.html`, `style.css`, `sw.js`, `privacy.html` |
 | `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `base.js` va per primo e `app.js` per ultimo |
 | `tools/make_icons.py` | Genera le icone dell'app |
 

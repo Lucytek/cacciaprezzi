@@ -132,11 +132,19 @@ def delete_user(name):
     u = find_user(name)
     if not u:
         raise ValueError("Utente inesistente")
+    delete_user_id(u["id"])
+
+
+def delete_user_id(uid):
+    """Cancella l'account e tutto ciò che è suo: sessioni, lista desideri, iscrizioni alle notifiche."""
+    u = get_user(uid)
+    if not u:
+        raise ValueError("Utente inesistente")
     if u["is_admin"] and _c.execute("SELECT COUNT(*) n FROM users WHERE is_admin=1").fetchone()["n"] <= 1:
         raise ValueError("Non puoi eliminare l'unico amministratore")
     for sql in ("DELETE FROM sessions WHERE user_id=?", "DELETE FROM wishlist WHERE user_id=?",
                 "DELETE FROM subs WHERE user_id=?", "DELETE FROM users WHERE id=?"):
-        _c.execute(sql, (u["id"],))
+        _c.execute(sql, (uid,))
     _c.commit()
 
 
@@ -152,6 +160,12 @@ def check_login(name, password):
     if hmac.compare_digest(_scrypt(password, bytes.fromhex(r["salt"])).hex(), r["hash"]):
         return get_user(r["id"])
     return None
+
+
+def check_password(uid, password):
+    """Conferma della password per le azioni delicate (eliminare l'account, nuovo codice di recupero)."""
+    r = _c.execute("SELECT salt,hash FROM users WHERE id=?", (uid,)).fetchone()
+    return bool(r) and hmac.compare_digest(_scrypt(password, bytes.fromhex(r["salt"])).hex(), r["hash"])
 
 
 # ---------- sessioni ----------

@@ -4,7 +4,7 @@ import logging
 from aiohttp import web
 
 from . import push
-from .api import account, health, imports, lookup, notifications, wishlist
+from .api import account, health, imports, lookup, notifications, self_service, wishlist
 from .config import HOST, PORT, STATIC
 from .scheduler import scheduler
 
@@ -16,7 +16,7 @@ async def headers_mw(req, handler):
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Strict-Transport-Security"] = "max-age=31536000"
     p = req.path
-    if p.startswith("/api/") or p in ("/", "/index.html", "/sw.js"):
+    if p.startswith("/api/") or p in ("/", "/index.html", "/sw.js", "/privacy", "/privacy.html"):
         resp.headers["Cache-Control"] = "no-cache"
     else:
         resp.headers["Cache-Control"] = "public, max-age=86400"
@@ -26,6 +26,10 @@ async def headers_mw(req, handler):
 
 async def index(req):
     return web.FileResponse(STATIC / "index.html")
+
+
+async def privacy(req):
+    return web.FileResponse(STATIC / "privacy.html")
 
 
 async def sw(req):
@@ -39,6 +43,10 @@ def make_app():
         web.post("/api/login", account.api_login),
         web.post("/api/logout", account.api_logout),
         web.post("/api/notes/seen", account.api_notes_seen),
+        web.post("/api/recover", self_service.api_recover),
+        web.post("/api/account/recovery", self_service.api_new_recovery),
+        web.post("/api/account/delete", self_service.api_delete_account),
+        web.get("/privacy", privacy),
         web.get("/api/search", lookup.api_search),
         web.get("/api/coupons", lookup.api_coupons),
         web.get("/api/codes", lookup.api_codes),
