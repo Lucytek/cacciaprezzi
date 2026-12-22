@@ -47,7 +47,10 @@ Da sinistra: i risultati di una ricerca, lo storico prezzi con il consiglio e la
 | Codici sconto | Sezione dedicata: tocchi un negozio pronto o scrivi il nome del sito. Solo codici usati con successo o verificati negli ultimi 14 giorni, incrociando hotdeals.com, Topnegozi e Picodi; compaiono anche sotto i risultati di una ricerca |
 | Lista desideri | Controllo automatico ogni 6 ore e notifica push quando il prezzo scende o raggiunge l'obiettivo |
 | Più utenti | Ogni account ha la sua lista desideri e le sue notifiche; gli amministratori gestiscono il server |
-| Account | Codice di recupero per la password dimenticata (senza email), eliminazione dell'account dall'app, pagina Privacy e assistenza (`/privacy`) |
+| Account | Codice di recupero per la password dimenticata (senza email), eliminazione dell'account dall'app, pagina Privacy e assistenza (`/privacy`). Registrazione dal sito, senza email: massimo `MAX_UTENTI` account (100 se non indicato), si chiude con `REGISTRAZIONE=chiusa` |
+| Copia della lista | Scarica in un file i prodotti seguiti e il loro storico |
+| App per iPhone | Senza account: lista e storico stanno sul telefono, il server cerca solo prezzi e codici |
+| Codice a barre | Scrivi il numero (o inquadralo, nell'app per iPhone) e l'app riconosce il prodotto |
 | Leggera | Circa 50–90 MB di RAM, processore fermo quando non cerchi |
 
 ## Installazione
@@ -90,7 +93,7 @@ sudo tailscale funnel reset && sudo tailscale serve --bg --https=443 http://127.
 | Account | `./venv/bin/python -m app.utenti elenco \| aggiungi NOME [--admin] \| password NOME \| codice NOME \| elimina NOME` |
 | Rinominare il server in Tailscale | `sudo bash rinomina.sh NUOVO_NOME` |
 
-Opzioni del servizio: `CHECK_HOURS` (ogni quante ore ricontrollare la lista desideri), `NOTIFY_WEBHOOK` (inoltro facoltativo delle notifiche, per esempio verso n8n), `HOST` e `PORT`.
+Opzioni del servizio: `CHECK_HOURS` (ogni quante ore ricontrollare la lista desideri), `NOTIFY_WEBHOOK` (inoltro facoltativo delle notifiche, per esempio verso n8n), `HOST` e `PORT`. Per l'app iPhone: `APP_IPHONE=spenta` la mette in pausa, `LIMITI_IPHONE` alza o abbassa i limiti (`2` = doppio).
 
 I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte del repo.
 
@@ -119,13 +122,22 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `app/advice.py` | Consiglio "compra o aspetta" in base a storico e calendario |
 | `app/db.py` | Database SQLite (storico e liste) |
 | `app/auth.py`, `app/utenti.py`, `app/setpass.py` | Login e gestione degli account |
-| `app/recovery.py`, `app/api/self_service.py` | Codice di recupero della password ed eliminazione dell'account dall'app |
+| `app/recovery.py`, `app/api/self_service.py` | Registrazione, codice di recupero della password ed eliminazione dell'account dall'app |
+| `app/barcode.py` | Dal codice a barre al nome del prodotto (Open Food Facts, poi ricerca web) |
+| `app/api/phone.py`, `app/phone_check.py` | Indirizzi `/api/phone/`, usati dall'app iPhone senza account |
+| `app/limits.py` | Quante richieste può fare l'app iPhone, per indirizzo e in totale |
+| `app/signed_urls.py` | Firma le pagine dei negozi affidate al telefono: il server apre solo quelle scelte da lui |
 | `app/push.py` | Notifiche push (Web Push) e webhook |
 | `static/` | Interfaccia web installabile (PWA): `index.html`, `style.css`, `sw.js`, `privacy.html` |
-| `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `base.js` va per primo e `app.js` per ultimo |
+| `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `native.js` e `base.js` vanno per primi e `app.js` per ultimo |
+| `iphone/` | Versione per l'App Store fatta con Capacitor: `prepara.js` unisce l'interfaccia di `static/` e il codice di `iphone/app/`, e ci scrive l'indirizzo del server preso dalla variabile `CACCIAPREZZI_SERVER` |
+| `iphone/app/` | Solo per iPhone: file dei dati (`data-file.js`, `data-format.js`), lista e storico (`phone-wishlist.js`), chiamate al server (`phone-api.js`), aggiornamento dei prezzi, copie, codice a barre |
+| `codemagic.yaml` | Compilazione della versione per iPhone su un Mac online |
 | `tools/make_icons.py` | Genera le icone dell'app |
 
 A ogni nuova versione aggiorna `APP_VERSION` in `app/config.py` e, in `static/index.html`, testi e data della finestra `#notes`: compare una volta a ogni utente. Il testo della notifica di aggiornamento si scrive in `UPDATE_PUSH` (`app/scheduler.py`) e parte da sola al riavvio del servizio.
+
+In `static/index.html` le parti tra `<!--web-->` e `<!--/web-->` esistono solo nella web app, quelle in `<!--iphone … iphone-->` solo nell'app per iPhone.
 
 Quando modifichi un file in `static/`, aumenta il numero `?v=` in `index.html` e quello in `sw.js`: i telefoni scaricano così la versione nuova.
 

@@ -31,7 +31,7 @@ function offerRow(o) {
 
 function optionRow(o, i) {
   return `<button class="option" data-opt="${i}">
-    ${o.image ? `<img src="${safeUrl(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="noimg"></span>`}
+    ${photo(o.image) || (NATIVE ? "" : `<span class="noimg"></span>`)}
     <span class="option-body">
       <span class="option-name">${esc(o.name)}</span>
       ${o.desc ? `<span class="small muted option-desc">${esc(o.desc.replace(/^[\s,]+/, ""))}</span>` : ""}
@@ -61,6 +61,11 @@ function bindOptions(r) {
 
 function renderResults() {
   const r = current;
+  renderByType(r);
+  $("#results").insertAdjacentHTML("afterbegin", barcodeNote(r.barcode));
+}
+
+function renderByType(r) {
   if (!r.offers.length) renderNoOffers(r);
   else if (r.generic) renderGeneric(r);
   else renderOffers(r);
@@ -71,8 +76,8 @@ function renderNoOffers(r) {
   const box = $("#results"), opts = r.options || [];
   const why = r.why || { title: "Nessuna offerta trovata", text: "Prova a scrivere marca e modello, ad esempio “Samsung 990 EVO Plus 2TB”." };
   box.innerHTML = whyBox(why) +
-    (r.in_wishlist ? `<div class="small muted" style="margin-bottom:12px">È già nella tua lista desideri: ti avviso quando compare un'offerta.</div>`
-      : `<button id="why-follow" style="width:100%;margin-bottom:12px">Avvisami quando si trova in Italia o nell'UE</button>`) +
+    (r.in_wishlist ? `<div class="small muted" style="margin-bottom:12px">${alertText("È già nella tua lista desideri: ti avviso quando compare un'offerta.", "È già nella tua lista desideri: la ricontrollo quando apri l'app.")}</div>`
+      : `<button id="why-follow" style="width:100%;margin-bottom:12px">${alertText("Avvisami quando si trova in Italia o nell'UE", "Aggiungi ai desideri e ricontrolla")}</button>`) +
     (opts.length ? sortControl() + optionsBlock(r, `Modelli simili (${opts.length})`) : "");
   const f = $("#why-follow");
   if (f) f.addEventListener("click", async () => {
@@ -107,7 +112,7 @@ function renderOffers(r) {
   box.innerHTML = `
     <div class="card">
       <div class="product">
-        ${p.image ? `<img src="${safeUrl(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        ${photo(p.image)}
         <div>
           <h2>${esc(p.name || r.query)}</h2>
           <div class="small muted">${p.rating ? `★ ${p.rating} su ${p.rating_count} recensioni · ` : ""}${r.shops_count} negozi in ${r.seconds}s${r.cached ? " · risultato recente" : ""}</div>
@@ -123,6 +128,7 @@ function renderOffers(r) {
       <div class="row gap wrap" style="margin-top:8px">
         <a href="${safeUrl(top.url)}" target="_blank" rel="noopener noreferrer"><button class="primary">Vai al negozio</button></a>
         <button id="wish-btn" ${r.in_wishlist ? "disabled" : ""}>${r.in_wishlist ? "Già nei desideri" : "Aggiungi ai desideri"}</button>
+        ${canShare ? `<button id="share-btn">Condividi</button>` : ""}
       </div>
       <div id="wish-form"></div>
     </div>
@@ -141,6 +147,8 @@ function renderOffers(r) {
   bindSort();
   $("#refresh").addEventListener("click", () => runSearch(r.query, true, r.url));
   bindOptions(r);
+  const sb = $("#share-btn");
+  if (sb) sb.addEventListener("click", () => shareText(p.name || r.query, `${p.name || r.query}: ${eur(top.total)} da ${top.shop}, spedizione ${top.shipping_known ? "inclusa" : "da verificare"}`, top.url));
   const wb = $("#wish-btn");
   if (wb && !r.in_wishlist) wb.addEventListener("click", () => showWishForm(r));
 }
@@ -152,7 +160,7 @@ function showWishForm(r) {
       <input type="number" inputmode="decimal" step="0.01" min="0" name="target" placeholder="Prezzo obiettivo (facoltativo)" aria-label="Prezzo obiettivo in euro">
       <button class="primary" type="submit">Salva</button>
     </form>
-    <div class="small muted">Ti avviso a ogni calo di prezzo; con un obiettivo anche quando scende sotto quella cifra. Ora: ${eur(cheapest)}.</div>
+    <div class="small muted">${alertText("Ti avviso a ogni calo di prezzo; con un obiettivo anche quando scende sotto quella cifra.", "Il prezzo si aggiorna quando apri l'app: nella lista vedi quanto è sceso e se ha raggiunto l'obiettivo.")} Ora: ${eur(cheapest)}.</div>
     <div class="err" id="wish-err"></div>`;
   const f = $("#wish-form form"), input = f.target;
   input.addEventListener("input", () => { $("#wish-err").textContent = ""; });

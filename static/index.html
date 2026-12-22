@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cacciaprezzi">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon.svg?v=28" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=28">
-<link rel="stylesheet" href="/style.css?v=28">
+<link rel="icon" href="/icons/icon.svg?v=29" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=29">
+<link rel="stylesheet" href="/style.css?v=29">
 </head>
 <body>
 <header class="top">
@@ -21,6 +21,19 @@
 </header>
 
 <main>
+<!--iphone
+  <div class="card" id="data-problem" hidden>
+    <h2>Il file con la tua lista non si legge</h2>
+    <p class="small">Non ho toccato nulla. Puoi riprovare, riprendere una copia o ricominciare. Le ricerche funzionano lo stesso.</p>
+    <div class="row gap wrap">
+      <button class="primary" id="use-previous" hidden></button>
+      <button id="retry-data">Riprova</button>
+      <button data-restore>Ripristina una copia</button>
+      <button id="restart-data">Ricomincia da zero</button>
+    </div>
+  </div>
+iphone-->
+<!--web-->
   <section id="view-login" class="view" hidden>
     <form id="login-form" class="card" novalidate>
       <h2>Accedi</h2>
@@ -29,6 +42,18 @@
       <div class="err" id="login-err"></div>
       <button class="primary" type="submit" style="width:100%;margin-top:10px">Accedi</button>
       <p class="small center"><a href="#" id="forgot-open">Password dimenticata?</a></p>
+      <p class="small center" id="signup-line" hidden>Non hai un account? <a href="#" id="signup-open">Crealo gratis</a></p>
+    </form>
+    <form id="signup-form" class="card" novalidate hidden>
+      <h2>Crea un account</h2>
+      <p class="small muted">Serve per la tua lista desideri. Non chiediamo email né telefono.</p>
+      <input id="new-user" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Nome utente" aria-label="Nome utente" style="margin-bottom:8px">
+      <input id="new-pw" type="password" autocomplete="new-password" placeholder="Password (almeno 10 caratteri)" aria-label="Password" style="margin-bottom:8px">
+      <input id="new-pw2" type="password" autocomplete="new-password" placeholder="Ripeti la password" aria-label="Ripeti la password">
+      <div class="err" id="new-err"></div>
+      <button class="primary" type="submit" style="width:100%;margin-top:10px">Crea account</button>
+      <p class="small muted center">Creando l'account accetti quanto scritto in <a href="/privacy.html">Privacy e assistenza</a>.</p>
+      <p class="small center"><a href="#" id="signup-close">Ho già un account</a></p>
     </form>
     <form id="recover-form" class="card" novalidate hidden>
       <h2>Nuova password</h2>
@@ -41,12 +66,14 @@
       <button class="primary" type="submit" style="width:100%;margin-top:10px">Cambia password ed entra</button>
       <p class="small center"><a href="#" id="forgot-close">Torna all'accesso</a></p>
     </form>
-    <p class="small center"><a href="/privacy">Privacy e assistenza</a></p>
+    <p class="small center"><a href="/privacy.html">Privacy e assistenza</a></p>
   </section>
+<!--/web-->
 
   <section id="view-cerca" class="view" hidden>
     <form id="search-form" class="search" role="search">
       <input id="q" type="search" name="q" placeholder="Cerca qui il prodotto" autocomplete="off" enterkeyhint="search" aria-label="Cosa vuoi comprare?">
+      <!--iphone<button type="button" id="scan" aria-label="Leggi un codice a barre"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6"/></svg></button>iphone-->
       <button type="submit" class="primary">Cerca</button>
     </form>
     <div id="recent" class="chips"></div>
@@ -63,6 +90,7 @@
   </section>
 
   <section id="view-lista" class="view" hidden>
+<!--web-->
     <button class="primary" id="imp-open" style="width:100%;margin-bottom:12px" aria-expanded="false">Importa da Amazon</button>
     <div id="import" class="card" hidden>
       <h3>Importa dalla lista desideri Amazon</h3>
@@ -82,10 +110,13 @@
       <button class="primary" id="imp-read" style="width:100%;margin-top:10px">Leggi i prodotti</button>
       <div id="imp-res"></div>
     </div>
+<!--/web-->
+    <!--iphone<p id="refresh-status" class="small muted" role="status"></p>iphone-->
     <div id="wishlist"></div>
   </section>
 
   <section id="view-impostazioni" class="view" hidden>
+<!--web-->
     <div class="card">
       <h2>Notifiche</h2>
       <p class="muted" id="push-status">Controllo in corso…</p>
@@ -95,11 +126,14 @@
       </div>
       <p class="muted small" id="ios-hint" hidden>Su iPhone le notifiche funzionano solo se apri l'app dall'icona sulla schermata Home (Condividi → Aggiungi a schermata Home).</p>
     </div>
+<!--/web-->
     <div class="card">
       <h2>Come funziona</h2>
       <p class="small">Cerca il tuo prodotto nella barra di ricerca: ti viene proposta l'offerta più conveniente attualmente sul mercato.</p>
-      <p class="small">Nella lista desideri puoi aggiungere i tuoi prodotti: vengono ricontrollati in automatico. Attiva le notifiche per sapere quando il prezzo si abbassa ancora.</p>
+      <p class="small">Nella lista desideri puoi aggiungere i tuoi prodotti: <!--web-->vengono ricontrollati in automatico. Attiva le notifiche per sapere quando il prezzo si abbassa ancora.<!--/web--><!--iphoneil prezzo si aggiorna quando apri l'app. Ad app chiusa non arrivano avvisi.iphone--></p>
+      <!--iphone<p class="small">In negozio tocca il pulsante con il codice a barre e inquadra la confezione: vedi subito quanto costa online.</p>iphone-->
     </div>
+<!--web-->
     <div class="card" id="server-card" hidden>
       <h2>Server</h2>
       <p class="small muted" id="health">—</p>
@@ -107,8 +141,13 @@
     <div class="card">
       <h2>Account</h2>
       <p class="small muted" id="account-name"></p>
-      <p class="small muted">Cacciaprezzi versione <span class="app-ver">1.9</span> · <a href="#" id="notes-open">Novità</a></p>
+      <p class="small muted">Cacciaprezzi versione <span class="app-ver">2.0</span> · <a href="#" id="notes-open">Novità</a></p>
       <button id="logout">Esci da questo dispositivo</button>
+    </div>
+    <div class="card">
+      <h2>La tua lista</h2>
+      <p class="small muted">Scarica un file con i prodotti che segui e il loro storico dei prezzi. È una copia per te, e serve per passare la lista all'app per iPhone: lì aprilo con “Ripristina”.</p>
+      <button id="export-list">Scarica la mia lista</button>
     </div>
     <div class="card">
       <h2>Codice di recupero</h2>
@@ -132,7 +171,23 @@
         <div class="row gap"><button class="danger" id="del-yes">Elimina per sempre</button><button id="del-no">Annulla</button></div>
       </div>
     </div>
-    <p class="small center"><a href="/privacy">Privacy e assistenza</a></p>
+<!--/web-->
+<!--iphone
+    <div class="card">
+      <h2>I tuoi dati</h2>
+      <p class="small">Lista desideri e storico dei prezzi stanno solo su questo iPhone. Se cancelli l'app si perdono: ogni tanto salva una copia.</p>
+      <p class="small muted" id="data-count"></p>
+      <div class="row gap wrap">
+        <button class="primary" id="save-copy">Salva una copia</button>
+        <button data-restore>Ripristina</button>
+      </div>
+      <p class="small muted">Con “Ripristina” apri una tua copia, oppure la lista scaricata dal sito di Cacciaprezzi (Impostazioni → Scarica la mia lista).</p>
+      <button class="danger" id="erase-all">Cancella tutti i dati</button>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden>
+    </div>
+iphone-->
+    <p class="small center"><a href="/privacy.html">Privacy e assistenza</a></p>
+    <!--iphone<p class="small muted center">Cacciaprezzi versione 2.0</p>iphone-->
   </section>
 </main>
 
@@ -143,19 +198,19 @@
   <a href="#impostazioni" data-view="impostazioni" class="tab"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Impostazioni</span></a>
 </nav>
 
+<!--web-->
 <div id="notes" class="modal-bg" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="notes-title">
     <button class="modal-x" id="notes-x" aria-label="Chiudi le novità">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
-    <div class="badge good">Versione <span class="notes-ver">1.9</span> · <time datetime="2026-12-22">22 dicembre 2026</time></div>
+    <div class="badge good">Versione <span class="notes-ver">2.0</span> · <time datetime="2026-12-23">23 dicembre 2026</time></div>
     <h2 id="notes-title">Novità di questa versione</h2>
-    <p class="small">Il tuo account ora si gestisce tutto dall'app.</p>
     <ul class="notes-list small">
-      <li><b>Codice di recupero:</b> in Impostazioni crea il tuo codice e salvalo. Se dimentichi la password, nell'accesso tocca “Password dimenticata?” e usa il codice.</li>
-      <li><b>Elimina account:</b> in Impostazioni puoi cancellare per sempre account, lista desideri e notifiche, confermando con la password.</li>
-      <li><b>Privacy e assistenza:</b> una pagina spiega quali dati salviamo e a chi scrivere. La trovi nell'accesso e in Impostazioni.</li>
-      <li><b>Più sicurezza:</b> dopo troppi tentativi sbagliati l'accesso e il recupero si bloccano per 15 minuti.</li>
+      <li><b>Crea un account:</b> chiunque può farlo dalla schermata di accesso, senza email.</li>
+      <li><b>Codice a barre:</b> scrivi nella ricerca il numero sulla confezione e l'app riconosce il prodotto.</li>
+      <li><b>Condividi:</b> manda a qualcuno l'offerta migliore con un tocco.</li>
+      <li><b>Scarica la tua lista:</b> in Impostazioni salvi in un file i prodotti che segui e il loro storico dei prezzi.</li>
     </ul>
     <button class="primary" id="notes-ok" style="width:100%">Ho capito</button>
   </div>
@@ -169,23 +224,41 @@
     <div class="row gap"><button id="code-copy">Copia</button><button class="primary" id="code-ok" style="flex:1">L'ho salvato</button></div>
   </div>
 </div>
+<!--/web-->
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/js/base.js?v=28" defer></script>
-<script src="/js/account.js?v=28" defer></script>
-<script src="/js/navigation.js?v=28" defer></script>
-<script src="/js/search.js?v=28" defer></script>
-<script src="/js/price-notes.js?v=28" defer></script>
-<script src="/js/results.js?v=28" defer></script>
-<script src="/js/coupons.js?v=28" defer></script>
-<script src="/js/codes.js?v=28" defer></script>
-<script src="/js/wishlist.js?v=28" defer></script>
-<script src="/js/import.js?v=28" defer></script>
-<script src="/js/trend.js?v=28" defer></script>
-<script src="/js/settings.js?v=28" defer></script>
-<script src="/js/recovery.js?v=28" defer></script>
-<script src="/js/delete-account.js?v=28" defer></script>
-<script src="/js/release-notes.js?v=28" defer></script>
-<script src="/js/app.js?v=28" defer></script>
+<script src="/js/native.js?v=29" defer></script>
+<script src="/js/base.js?v=29" defer></script>
+<!--web-->
+<script src="/js/account.js?v=29" defer></script>
+<!--/web-->
+<script src="/js/navigation.js?v=29" defer></script>
+<script src="/js/search.js?v=29" defer></script>
+<script src="/js/price-notes.js?v=29" defer></script>
+<script src="/js/results.js?v=29" defer></script>
+<script src="/js/coupons.js?v=29" defer></script>
+<script src="/js/codes.js?v=29" defer></script>
+<script src="/js/wishlist.js?v=29" defer></script>
+<script src="/js/trend.js?v=29" defer></script>
+<!--web-->
+<script src="/js/import.js?v=29" defer></script>
+<script src="/js/settings.js?v=29" defer></script>
+<script src="/js/export-list.js?v=29" defer></script>
+<script src="/js/recovery.js?v=29" defer></script>
+<script src="/js/signup.js?v=29" defer></script>
+<script src="/js/delete-account.js?v=29" defer></script>
+<script src="/js/release-notes.js?v=29" defer></script>
+<script src="/js/app.js?v=29" defer></script>
+<!--/web-->
+<!--iphone
+<script src="/js/data-format.js" defer></script>
+<script src="/js/data-file.js" defer></script>
+<script src="/js/phone-wishlist.js" defer></script>
+<script src="/js/phone-api.js" defer></script>
+<script src="/js/price-refresh.js" defer></script>
+<script src="/js/backup.js" defer></script>
+<script src="/js/scanner.js" defer></script>
+<script src="/js/start.js" defer></script>
+iphone-->
 </body>
 </html>

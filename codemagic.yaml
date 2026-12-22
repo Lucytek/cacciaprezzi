@@ -1,0 +1,35 @@
+# Compila la versione per iPhone su un Mac online (codemagic.io) e la manda a TestFlight.
+# Chiavi e certificati di Apple si impostano sul sito di Codemagic: mai in questo file.
+# Lì serve anche un gruppo di variabili "cacciaprezzi" con CACCIAPREZZI_SERVER, l'indirizzo del server.
+workflows:
+  cacciaprezzi-iphone:
+    name: Cacciaprezzi per iPhone
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    working_directory: iphone
+    integrations:
+      app_store_connect: Lucytek
+    environment:
+      node: 22
+      xcode: latest
+      groups:
+        - cacciaprezzi
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.lucytek.cacciaprezzi
+    scripts:
+      - name: Prepara i file dell'app
+        script: npm ci && npm run prepara
+      - name: Numero di compilazione, sempre diverso
+        script: sed -i '' "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
+      - name: Firma
+        script: xcode-project use-profiles
+      - name: Compila
+        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - iphone/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

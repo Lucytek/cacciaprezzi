@@ -10,6 +10,7 @@ function start() {
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 fetch("/api/auth", { credentials: "same-origin" }).then(r => r.json()).then(a => {
+  $("#signup-line").hidden = !a.signup;
   if (a.logged) { setMe(a); loggedIn = true; start(); maybeShowNotes(a); }
   else {
     showLogin();

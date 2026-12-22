@@ -5,7 +5,7 @@ const TITLES = { cerca: "Cerca", codici: "Codici sconto", lista: "Lista desideri
 function show(view) {
   if (!loggedIn) return;
   if (!TITLES[view]) view = "cerca";
-  $("#view-login").hidden = true;
+  if (!NATIVE) $("#view-login").hidden = true;
   for (const v of Object.keys(TITLES)) $("#view-" + v).hidden = v !== view;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.view === view));
   $("#page-title").textContent = TITLES[view];

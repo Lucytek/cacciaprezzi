@@ -4,6 +4,7 @@ import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "static" / "icons"
+IPHONE_ICON = OUT.parent.parent / "iphone/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
 BG = (0x0F, 0x6E, 0x56)
 FG = (255, 255, 255)
 TAG = [(96, 256), (192, 144), (416, 144), (416, 368), (192, 368)]  # coordinate 0..512
@@ -33,7 +34,7 @@ def rounded(x, y, r=112, s=512):
     return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
 
 
-def png(size, path, round_corners=True, ss=3):
+def png(size, path, round_corners=True, ss=3, alpha=True):
     rows = []
     k = 512 / size
     for j in range(size):
@@ -57,7 +58,7 @@ def png(size, path, round_corners=True, ss=3):
                 continue
             t = fg / cov
             px = [round(BG[c] * (1 - t) + FG[c] * t) for c in range(3)]
-            row += bytes((*px, round(255 * cov / n)))
+            row += bytes((*px, round(255 * cov / n)) if alpha else px)
         rows.append(bytes(row))
     raw = zlib.compress(b"".join(rows), 9)
 
@@ -65,7 +66,7 @@ def png(size, path, round_corners=True, ss=3):
         c = struct.pack(">I", len(d)) + t + d
         return c + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
 
-    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) \
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6 if alpha else 2, 0, 0, 0)) \
         + chunk(b"IDAT", raw) + chunk(b"IEND", b"")
     path.write_bytes(data)
 
@@ -75,4 +76,6 @@ if __name__ == "__main__":
     png(192, OUT / "icon-192.png")
     png(512, OUT / "icon-512.png", round_corners=False)  # maskable: il sistema arrotonda da solo
     png(180, OUT / "apple-touch-icon.png", round_corners=False)
+    if IPHONE_ICON.parent.exists():
+        png(1024, IPHONE_ICON, round_corners=False, alpha=False)  # Apple non accetta la trasparenza
     print("icone create")

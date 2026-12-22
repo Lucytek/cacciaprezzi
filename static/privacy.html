@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy e assistenza · Cacciaprezzi</title>
 <meta name="theme-color" content="#0f6e56">
-<link rel="icon" href="/icons/icon-192.png?v=28" type="image/png">
-<link rel="stylesheet" href="/style.css?v=28">
+<link rel="icon" href="/icons/icon-192.png?v=29" type="image/png">
+<link rel="stylesheet" href="/style.css?v=29">
 </head>
 <body>
 <header class="top">
@@ -14,6 +14,7 @@
 </header>
 <main class="privacy">
   <p><a href="/">← Torna a Cacciaprezzi</a></p>
+  <p class="small muted">Questa pagina riguarda il sito. Per l'app per iPhone, che non ha account, c'è <a href="/privacy-iphone">la sua pagina</a>.</p>
 
   <div class="card">
     <h2>Assistenza</h2>
@@ -22,11 +23,12 @@
     <p class="small"><b>Password dimenticata?</b> Nella schermata di accesso tocca “Password dimenticata?” e usa il tuo codice di recupero.
       Se non ce l'hai, scrivici: chi gestisce l'app può darti un codice nuovo dopo aver verificato che l'account è tuo.</p>
     <p class="small"><b>Eliminare l'account:</b> Impostazioni → Elimina account. Serve la tua password.</p>
+    <p class="small"><b>Avere una copia della tua lista:</b> Impostazioni → Scarica la mia lista.</p>
   </div>
 
   <div class="card">
     <h2>Quali dati salviamo</h2>
-    <p class="small">Cacciaprezzi è un servizio privato. Gira su un piccolo server di chi lo gestisce, in Italia. Salviamo solo ciò che serve a farlo funzionare:</p>
+    <p class="small">Cacciaprezzi è un servizio gratuito e personale. Gira su un piccolo server di chi lo gestisce, in Italia. Salviamo solo ciò che serve a farlo funzionare:</p>
     <ul class="small">
       <li><b>Account:</b> nome utente e data di creazione. La password non viene mai salvata: resta solo una sua impronta cifrata (scrypt). Lo stesso vale per il codice di recupero.</li>
       <li><b>Accessi:</b> per ogni dispositivo collegato, una sessione valida 90 giorni e il tipo di browser o telefono, per riconoscerla.</li>
@@ -36,7 +38,7 @@
     </ul>
     <p class="small">I <b>prezzi di mercato</b> trovati con le ricerche (prodotto, prezzo, negozio, data) vengono salvati per costruire lo storico, ma <b>senza collegarli a chi ha cercato</b>.
       Le tue <b>ricerche recenti</b> restano solo sul tuo telefono e puoi cancellarle quando vuoi.</p>
-    <p class="small">L'indirizzo IP da cui ti colleghi viene tenuto solo in memoria, per al massimo un'ora, per bloccare chi prova troppe password. Non viene scritto da nessuna parte.</p>
+    <p class="small">L'indirizzo IP da cui ti colleghi viene tenuto solo in memoria, per al massimo un'ora, per bloccare chi prova troppe password o crea troppi account. Non viene scritto da nessuna parte.</p>
     <p class="small">Non usiamo pubblicità, statistiche di terze parti o cookie di tracciamento. L'unico cookie serve a restare collegati.</p>
   </div>
 
@@ -45,6 +47,7 @@
     <ul class="small">
       <li><b>Ricerca dei prezzi:</b> quando cerchi un prodotto, è il server (non il tuo telefono) a leggere le pagine pubbliche di comparatori e negozi, per esempio Idealo, eBay (tramite le sue API ufficiali), DuckDuckGo, Bing, tracciaprezzo.it e i siti di codici sconto (hotdeals, Picodi, TopNegozi). A questi siti arriva solo il testo cercato, mai il tuo nome utente o altri tuoi dati.</li>
       <li><b>Immagini dei prodotti:</b> le foto vengono caricate dal tuo telefono direttamente dai siti dei negozi, senza dire da quale pagina arrivi.</li>
+      <li><b>Codici a barre:</b> per sapere a quale prodotto corrisponde un codice, il server lo chiede a Open Food Facts, una banca dati libera, o lo cerca sul web.</li>
       <li><b>Controllo con l'intelligenza artificiale:</b> avviene sul server stesso, con un modello locale. Nessun dato viene mandato a servizi di intelligenza artificiale esterni.</li>
       <li><b>Notifiche:</b> passano dal servizio di notifiche del tuo telefono (Apple, Google o Mozilla), che riceve solo il testo dell'avviso.</li>
       <li><b>Collegamento:</b> l'app raggiunge il server tramite Tailscale, con una connessione cifrata.</li>
@@ -62,7 +65,7 @@
     <h2>I tuoi diritti</h2>
     <p class="small">Puoi chiedere in qualsiasi momento quali dati abbiamo su di te, correggerli o cancellarli, scrivendo all'indirizzo qui sopra. Rispondiamo entro 30 giorni.
       Se pensi che i tuoi dati siano trattati in modo scorretto puoi rivolgerti al Garante per la protezione dei dati personali.</p>
-    <p class="small muted">Ultimo aggiornamento: 22 dicembre 2026.</p>
+    <p class="small muted">Ultimo aggiornamento: 23 dicembre 2026.</p>
   </div>
 
   <p class="small muted">Prezzi e codici sconto vengono letti da siti pubblici e possono cambiare: controlla sempre il prezzo finale sul sito del negozio prima di comprare. Cacciaprezzi non vende nulla e non riceve commissioni sugli acquisti.</p>

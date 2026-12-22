@@ -25,6 +25,7 @@ function showLogin() {
   $("#view-login").hidden = false;
   $("#login-form").hidden = false;
   $("#recover-form").hidden = true;
+  $("#signup-form").hidden = true;
   $(".tabs").hidden = true;
   $("#page-title").textContent = "Cacciaprezzi";
   setMe({});

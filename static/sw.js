@@ -1,7 +1,7 @@
-const CACHE = "cacciaprezzi-v28";
-const VERSION = "?v=28";  // la stessa di index.html: cambiarle insieme a ogni modifica dei file
-const SCRIPTS = ["base", "account", "navigation", "search", "price-notes", "results", "coupons", "codes", "wishlist", "import",
-  "trend", "settings", "recovery", "delete-account", "release-notes", "app"];
+const CACHE = "cacciaprezzi-v29";
+const VERSION = "?v=29";  // la stessa di index.html: cambiarle insieme a ogni modifica dei file
+const SCRIPTS = ["native", "base", "account", "navigation", "search", "price-notes", "results", "coupons", "codes", "wishlist", "import",
+  "trend", "settings", "export-list", "recovery", "signup", "delete-account", "release-notes", "app"];
 const SHELL = ["/", "/style.css" + VERSION, ...SCRIPTS.map(n => `/js/${n}.js${VERSION}`), "/manifest.webmanifest",
   "/icons/icon.svg" + VERSION, "/icons/icon-192.png" + VERSION];
 

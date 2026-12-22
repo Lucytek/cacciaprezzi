@@ -13,3 +13,7 @@ venv/
 .venv/
 __pycache__/
 *.pyc
+
+# Versione per iPhone: file scaricati e generati
+node_modules/
+iphone/www/

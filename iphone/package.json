@@ -1,0 +1,21 @@
+{
+  "name": "cacciaprezzi-iphone",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Versione per iPhone di Cacciaprezzi",
+  "author": "Lucytek",
+  "type": "module",
+  "scripts": {
+    "prepara": "node prepara.js && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/barcode-scanner": "^3.2.0",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/share": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}

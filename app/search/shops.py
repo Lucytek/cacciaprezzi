@@ -13,7 +13,8 @@ AGGREGATORS = {"pangoly.com": "Pangoly", "tracciaprezzo.it": "Amazon.it"}
 
 
 def is_idealo_product(u):
-    return bool(u) and urllib.parse.urlparse(u).netloc.endswith("idealo.it") and "/confronta-prezzi/" in u
+    """Solo le vere pagine prodotto di Idealo: il server le apre, quindi un indirizzo simile non deve passare."""
+    return isinstance(u, str) and bool(re.match(r"https://(www\.)?idealo\.it/confronta-prezzi/[^\s\\@]+$", u))
 
 
 def _jsonld(doc):

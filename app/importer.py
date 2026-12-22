@@ -18,7 +18,9 @@ class ImportError_(Exception):
 
 
 def _host(u):
-    return urllib.parse.urlparse(u).netloc.lower().split(":")[0]
+    """Il sito di un link; vuoto se contiene anche nome utente o porta (a.co:x@altrosito.it non è a.co)."""
+    netloc = urllib.parse.urlparse(u).netloc.lower()
+    return netloc if re.fullmatch(r"[a-z0-9.-]+", netloc) else ""
 
 
 def is_amazon(u):

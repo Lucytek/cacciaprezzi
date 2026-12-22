@@ -143,7 +143,7 @@ async def search(q, url=None):
     }
 
 
-async def recheck(urls, q):
+async def recheck(urls, q, ai_timeout=AI_BACKGROUND_TIMEOUT):
     """Ricontrollo leggero per la lista desideri: rilegge le pagine già note e interroga eBay.
     Restituisce (offerta migliore, offerta venduta da Amazon.it o None, pagine Idealo lette davvero)."""
     want_used = is_used(q)
@@ -159,7 +159,7 @@ async def recheck(urls, q):
             offers.extend(o for o in offs if keep_offer(q, clean_text(page["name"]), o["title"]))
     if offers:
         # In background il tempo non conta: l'AI ha più margine. Evita notifiche per offerte sbagliate.
-        offers, _ = await ai_filter(q, offers, AI_BACKGROUND_TIMEOUT)
+        offers, _ = await ai_filter(q, offers, ai_timeout)
     offers = score_offers(dedupe(offers, want_used))
     idealo_read = any(page and page.get("source") == "idealo" for page, _ in pages)
     return cheapest_reliable(offers), amazon_offer(offers), idealo_read

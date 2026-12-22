@@ -69,20 +69,27 @@ async def _refresh(key, name, sources):
     _locks.pop(key, None)
 
 
-async def shop_codes(text):
+def _is_fresh(key):
+    saved = _saved(key)
+    return all(s in saved and db.now() - saved[s]["ts"] < FRESH for s in search.SOURCES)
+
+
+async def shop_codes(text, may_read=lambda: True):
     """Codici confermati di un negozio: 'ok', 'nessuno' (niente di confermato) o 'non_disponibile'
-    (nessuna fonte risponde e non c'è nulla di salvato). None se il testo non contiene un nome utilizzabile."""
+    (nessuna fonte risponde e non c'è nulla di salvato). None se il testo non contiene un nome utilizzabile.
+    may_read: chiesto prima di leggere le fonti; se risponde falso restano i codici già salvati."""
     name, key = search.site_name(text), _key(text)
     if not key:
         return None
-    await _refresh(key, _READY.get(key, name), search.SOURCES)
+    if not _is_fresh(key) and may_read():
+        await _refresh(key, _READY.get(key, name), search.SOURCES)
     return _answer(name, _saved(key))
 
 
-async def coupons(shops):
+async def coupons(shops, may_read=lambda: True):
     """Codici confermati per i negozi dei risultati di ricerca (al massimo 3 negozi, 5 codici ciascuno)."""
     shops = list(dict.fromkeys(search.clean_shop(s) for s in shops if s))[:3]
-    found = await asyncio.gather(*(shop_codes(s) for s in shops))
+    found = await asyncio.gather(*(shop_codes(s, may_read) for s in shops))
     return [{**r, "shop": shop, "codes": r["codes"][:5]} for shop, r in zip(shops, found) if r]
 
 

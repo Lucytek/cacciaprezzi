@@ -57,9 +57,10 @@ async function runSearch(q, refresh = false, url = null) {
   try {
     current = await api(`/api/search?q=${encodeURIComponent(q)}${url ? "&url=" + encodeURIComponent(url) : ""}${refresh ? "&refresh=1" : ""}`);
     if (!url) {
-      // Un link Amazon diventa il nome del prodotto: è quello che si salva tra le recenti.
-      if (/https?:\/\//i.test(q) && current.query) $("#q").value = current.query;
-      addRecent(/https?:\/\//i.test(q) ? current.query || q : q);
+      // Un link Amazon o un codice a barre diventano il nome del prodotto: è quello che si salva tra le recenti.
+      const renamed = (/https?:\/\//i.test(q) || current.barcode) && current.query;
+      if (renamed) $("#q").value = renamed;
+      addRecent(renamed || q);
       renderRecent();
     }
     renderResults();

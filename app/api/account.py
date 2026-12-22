@@ -1,14 +1,16 @@
 """Accesso: login, uscita, note di aggiornamento e protezione delle API."""
 import asyncio
 import json
+import os
 
 from aiohttp import web
 
 from .. import auth, recovery
-from ..config import APP_VERSION
+from ..config import APP_VERSION, PHONE_API
 
-PUBLIC_API = {"/api/login", "/api/auth", "/api/recover"}
+PUBLIC_API = {"/api/login", "/api/auth", "/api/recover", "/api/signup"}
 MIN_PASSWORD = 10
+SIGNUP_OPEN = os.environ.get("REGISTRAZIONE", "aperta") == "aperta"
 
 
 def me(req):
@@ -17,7 +19,7 @@ def me(req):
 
 async def api_auth(req):
     u = auth.session_user(req.cookies.get(auth.COOKIE))
-    return web.json_response({"logged": bool(u), "configured": auth.is_configured(),
+    return web.json_response({"logged": bool(u), "configured": auth.is_configured(), "signup": SIGNUP_OPEN,
                               "username": u["username"] if u else None,
                               "is_admin": bool(u and u["is_admin"]),
                               "version": APP_VERSION,
@@ -92,7 +94,7 @@ async def api_logout(req):
 
 @web.middleware
 async def auth_mw(req, handler):
-    if req.path.startswith("/api/") and req.path not in PUBLIC_API:
+    if req.path.startswith("/api/") and req.path not in PUBLIC_API and not req.path.startswith(PHONE_API):
         user = auth.session_user(req.cookies.get(auth.COOKIE))
         if not user:
             return web.json_response({"error": "Accesso richiesto", "login": True}, status=401)

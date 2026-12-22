@@ -13,13 +13,23 @@ _cache: "OrderedDict[str, tuple[float, dict]]" = OrderedDict()
 _locks: dict = {}
 
 
-def _cache_get(k):
+def _cache_get(k, max_age=CACHE_TTL):
     v = _cache.get(k)
-    if v and time.time() - v[0] < CACHE_TTL:
+    if v and time.time() - v[0] < max_age:
         _cache.move_to_end(k)
         return v[1]
-    _cache.pop(k, None)
+    if v and time.time() - v[0] >= CACHE_TTL:
+        _cache.pop(k, None)
     return None
+
+
+def _cache_key(q, url):
+    return search.query_key(q) + "|" + (url or "")
+
+
+def cached(q, url=None, max_age=CACHE_TTL):
+    """Il risultato già pronto di una ricerca, se c'è."""
+    return _cache_get(_cache_key(q, url), max_age)
 
 
 def _cache_put(k, val):
@@ -32,18 +42,25 @@ def cache_size():
     return len(_cache)
 
 
-async def do_search(q, force=False, url=None):
-    """Risultati condivisi tra utenti (sono dati di mercato); la cache evita ricerche ripetute."""
+def _is_named(q, res):
+    """La pagina scelta è davvero il prodotto cercato? Altrimenti il suo prezzo non va nello storico di quel nome."""
+    name = (res.get("product") or {}).get("name") or ""
+    return search.relevant(q, name) and not search.is_accessory(q, name)
+
+
+async def do_search(q, force=False, url=None, max_age=CACHE_TTL, check_name=False):
+    """Risultati condivisi tra utenti (sono dati di mercato); la cache evita ricerche ripetute.
+    check_name: per chi non ha un account, che con nome e pagina diversi potrebbe rovinare lo storico di tutti."""
     key = search.query_key(q)
-    ckey = key + "|" + (url or "")
+    ckey = _cache_key(q, url)
     if not force:
-        hit = _cache_get(ckey)
+        hit = _cache_get(ckey, max_age)
         if hit:
             return {**hit, "cached": True}
     lock = _locks.setdefault(ckey, asyncio.Lock())
     async with lock:
         if not force:
-            hit = _cache_get(ckey)
+            hit = _cache_get(ckey, max_age)
             if hit:
                 return {**hit, "cached": True}
         res = await search.search(q, url)
@@ -62,7 +79,7 @@ async def do_search(q, force=False, url=None):
             res["advice"] = advice.advise([], None)
             res["advice"]["text"] = "Scegli un modello per vedere andamento del prezzo e consiglio."
         else:
-            if cheapest:
+            if cheapest and (not check_name or not url or _is_named(q, res)):
                 db.record_price(key, cheapest["total"], ebay.persist_shop(cheapest["shop"]), res["shops_count"])
             res["history"] = db.history(key)
             res["advice"] = advice.advise(res["history"][:-1] if res["history"] else [],

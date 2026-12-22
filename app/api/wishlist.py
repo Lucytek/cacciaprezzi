@@ -3,12 +3,14 @@ import time
 
 from aiohttp import web
 
-from .. import db, ebay, search
+from .. import db, ebay, search, signed_urls
 from ..cached_search import do_search
 from ..config import CHECK_HOURS
 from ..wish_check import amazon_history_for, check_item
 from .account import me
 from .body import read_object
+
+EXPORT_DAYS = 730
 
 
 def _my_item(req):
@@ -21,6 +23,16 @@ async def api_wish_list(req):
         w["history"] = db.history(w["key"], 90)
         w["amazon"] = db.amazon_info(w["key"])
     return web.json_response(items)
+
+
+async def api_wish_export(req):
+    """La propria lista in un file: è lo stesso formato che l'app iPhone legge con "Ripristina"."""
+    fields = ("key", "query", "title", "target", "added_price", "last_price", "best_shop", "best_url", "created", "checked", "why")
+    items = [{**{f: w[f] for f in fields}, "sources": signed_urls.sign(w["urls"]), "history": db.history(w["key"], EXPORT_DAYS)}
+             for w in db.wish_list(me(req)["id"])]
+    name = time.strftime("cacciaprezzi-lista-%Y-%m-%d.json")
+    return web.json_response({"app": "cacciaprezzi", "format": 1, "saved": db.now(), "wishlist": items},
+                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 async def api_wish_add(req):

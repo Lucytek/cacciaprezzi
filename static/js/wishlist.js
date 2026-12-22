@@ -7,7 +7,7 @@ async function loadWishlist() {
   try {
     const items = await api("/api/wishlist");
     if (!items.length) {
-      box.innerHTML = `<div class="empty"><h2>La tua lista è vuota</h2>Cerca un prodotto e tocca “Aggiungi ai desideri”: ti avviso quando il prezzo scende.<br><br><a href="#cerca"><button class="primary">Cerca un prodotto</button></a></div>`;
+      box.innerHTML = `<div class="empty"><h2>La tua lista è vuota</h2>Cerca un prodotto e tocca “Aggiungi ai desideri”: ${alertText("ti avviso quando il prezzo scende", "qui vedrai se il prezzo scende")}.<br><br><a href="#cerca"><button class="primary">Cerca un prodotto</button></a></div>`;
       return;
     }
     box.innerHTML = items.map(wishCard).join("");
@@ -23,7 +23,7 @@ function wishCard(w) {
   const hit = w.target != null && w.last_price != null && w.last_price <= w.target;
   return `<div class="card" id="lista-${w.id}">
     <div class="product">
-      ${w.image ? `<img src="${safeUrl(w.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      ${photo(w.image)}
       <div style="flex:1;min-width:0">
         <h3>${esc(w.title)}</h3>
         ${w.last_price == null ? whyLine(w.why) : `<div class="row between"><span class="price">${eur(w.last_price)}</span>
@@ -33,7 +33,7 @@ function wishCard(w) {
       </div>
     </div>
     ${sparkline(w.history)}
-    <div class="small muted">Controllato ${new Date(w.checked * 1000).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
+    <div class="small muted">${w.checked ? `Controllato ${new Date(w.checked * 1000).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "In attesa del primo controllo"}</div>
     <div class="row gap wrap" style="margin-top:8px">
       ${w.best_url ? `<a href="${safeUrl(w.best_url)}" target="_blank" rel="noopener noreferrer"><button class="small primary">Vai al negozio</button></a>` : ""}
       <button class="small" data-act="open" data-q="${esc(w.query)}">Confronta</button>
@@ -72,7 +72,7 @@ $("#wishlist").addEventListener("click", async e => {
       loadWishlist();
     } catch (err) { toast(err.message); b.disabled = false; b.textContent = "Aggiorna ora"; }
   } else if (b.dataset.act === "del") {
-    if (!confirm("Rimuovere dalla lista desideri? Lo storico prezzi resta salvato.")) return;
+    if (!confirm(alertText("Rimuovere dalla lista desideri? Lo storico prezzi resta salvato.", "Rimuovere dalla lista desideri? Si cancella anche il suo storico dei prezzi."))) return;
     await api(`/api/wishlist/${id}`, { method: "DELETE" }).catch(() => {});
     toast("Rimosso");
     loadWishlist();

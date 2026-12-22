@@ -13,6 +13,11 @@ AMZ_RETRY_DAYS = 7  # se il prodotto non è su tracciaprezzo.it, si riprova a ce
 
 log = logging.getLogger("prezzi")
 _amz_cache: dict = {}
+AMZ_CACHE_MAX = 300
+
+SOLD_OUT = {"code": "esaurito", "title": "Nessuna offerta disponibile ora",
+            "text": "I negozi che lo vendevano non lo hanno disponibile in questo momento.",
+            "abroad": [], "elsewhere": [], "partial": False}
 
 
 async def _find_pages(w):
@@ -65,9 +70,7 @@ async def check_item(w):
     elif amz and amz["usual"]:
         fields["amz_notified"] = None  # sconto finito: il prossimo si annuncia di nuovo
     if not best and w["urls"] and not why:
-        why = {"code": "esaurito", "title": "Nessuna offerta disponibile ora",
-               "text": "I negozi che lo vendevano non lo hanno disponibile in questo momento.",
-               "abroad": [], "elsewhere": [], "partial": False}
+        why = SOLD_OUT
     fields["why"] = None if best else json.dumps(why) if why else None
     result["why"] = None if best else why
     if best:
@@ -124,5 +127,7 @@ async def amazon_history_for(w):
         if url or reached:
             db.ext_source_set(w["key"], url)
     res = await search.amazon_history(url) if url else None
+    if len(_amz_cache) >= AMZ_CACHE_MAX:
+        _amz_cache.clear()
     _amz_cache[w["key"]] = (time.time(), res)
     return res

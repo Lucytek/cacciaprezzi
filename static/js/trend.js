@@ -58,7 +58,7 @@ async function loadTrend(id, days) {
       `<button class="chip ${d === h.days ? "on" : ""}" data-act="period" data-id="${id}" data-days="${d}" aria-pressed="${d === h.days}">${l}</button>`).join("")}</div>`;
     const sinceDays = Math.max(1, Math.round((Date.now() / 1000 - h.since) / 86400));
     const note = sinceDays < h.days
-      ? `<div class="small muted">Prezzi registrati dal ${fmtDay(h.since)} (da ${sinceDays} ${sinceDays === 1 ? "giorno" : "giorni"}), ogni ${h.check_hours} ore. Il grafico si completa col passare del tempo.</div>` : "";
+      ? `<div class="small muted">Prezzi registrati dal ${fmtDay(h.since)} (da ${sinceDays} ${sinceDays === 1 ? "giorno" : "giorni"}), ${alertText(`ogni ${h.check_hours} ore`, "quando apri l'app")}. Il grafico si completa col passare del tempo.</div>` : "";
     const refresh = `<button class="small" data-act="check" data-id="${id}" style="margin-top:8px">Aggiorna ora</button>`;
     const amz = h.amazon && h.amazon.points.length >= 2 ? h.amazon : null;
     const mine = h.points.length >= 2 ? h.points : null;
@@ -79,7 +79,7 @@ async function loadTrend(id, days) {
       box.innerHTML = `<div class="trendbox">${tabs}
         <div class="small" style="margin:8px 0">Non ho trovato uno storico pubblico dei prezzi passati per questo prodotto (c'è solo per i prodotti venduti su Amazon.it).
         ${h.points.length ? `Il primo prezzo registrato dall'app è ${eur(h.points[0].total)} del ${fmtDay(h.points[0].ts)}.` : ""}
-        Da ora il prezzo viene salvato ogni ${h.check_hours} ore, quindi il grafico si riempirà nei prossimi giorni.</div>${refresh}</div>`;
+        Da ora il prezzo viene salvato ${alertText(`ogni ${h.check_hours} ore`, "quando apri l'app")}, quindi il grafico si riempirà nei prossimi giorni.</div>${refresh}</div>`;
       return;
     }
     box.innerHTML = `<div class="trendbox">${tabs}

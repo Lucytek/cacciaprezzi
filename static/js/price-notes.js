@@ -1,6 +1,13 @@
 // Perché manca un prezzo, sconto Amazon e controllo AI: riquadri usati nei risultati e nella lista.
 "use strict";
 
+// Sopra i risultati: a quale prodotto corrisponde un codice a barre.
+function barcodeNote(b) {
+  if (!b) return "";
+  return `<div class="ai-note small"><span>${b.name ? `Codice ${esc(b.code)}: <b>${esc(b.name)}</b>. Controlla che sia il tuo prodotto.`
+    : `Non conosco il codice ${esc(b.code)}: prova a scrivere marca e modello.`}</span></div>`;
+}
+
 // Riquadro "Controllo AI": cosa ha verificato e scartato l'AI locale del server.
 function aiNote(a) {
   if (!a) return "";
@@ -15,7 +22,7 @@ function aiNote(a) {
   return `<details class="ai-note small">
     <summary>${icon}<span>Controllo AI: ${n === 1 ? "esclusa 1 offerta" : `escluse ${n} offerte`} che non ${n === 1 ? "era" : "erano"} il prodotto cercato</span></summary>
     ${a.removed.map(x => `<div class="ai-removed"><span>${esc(x.title)}</span><span class="muted">${esc(x.shop)} · ${eur(x.total)}</span></div>`).join("")}
-    <div class="muted" style="margin-top:6px">L'AI gira sul tuo server: confronta marca, modello, variante e capacità. Può sbagliare, soprattutto con titoli molto generici.</div>
+    <div class="muted" style="margin-top:6px">L'AI gira sul server dell'app: confronta marca, modello, variante e capacità. Può sbagliare, soprattutto con titoli molto generici.</div>
   </details>`;
 }
 
