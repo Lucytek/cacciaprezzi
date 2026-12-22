@@ -29,7 +29,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch { d = { title: "Cacciaprezzi", body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "Cacciaprezzi", {
-    body: d.body || "", icon: "/icons/icon-192.png" + VERSION, badge: "/icons/icon-192.png" + VERSION,
+    body: d.body || "", icon: "/icons/icon-192.png" + VERSION, badge: "/icons/badge-96.png" + VERSION,
     data: { url: d.url || "/" }, tag: d.url || "prezzi",
   }));
 });

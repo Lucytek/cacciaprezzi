@@ -10,16 +10,11 @@ from .wish_check import amazon_history_for, check_item
 log = logging.getLogger("prezzi")
 
 UPDATE_PUSH = {  # testo della notifica push mandata una volta a ogni nuova versione
-    "1.2": ("Cacciaprezzi aggiornata alla versione 1.2",
-            "Novità: controllo AI dei risultati, meno offerte sbagliate. Apri l'app per i dettagli."),
-    "1.5": ("Cacciaprezzi aggiornata alla versione 1.5",
-            "Novità: offerte eBay, importazione della lista Amazon e ricerca più completa. Apri l'app per i dettagli."),
-    "1.6": ("Cacciaprezzi aggiornata alla versione 1.6",
-            "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli."),
-    "1.7": ("Cacciaprezzi aggiornata alla versione 1.7",
-            "Novità: ti avviso quando un prodotto della lista costa meno del solito su Amazon. Apri l'app per i dettagli."),
-    "1.8": ("Cacciaprezzi aggiornata alla versione 1.8",
-            "Novità: sezione Codici, con i codici sconto confermati dei negozi. Apri l'app per i dettagli."),
+    "1.2": "Novità: controllo AI dei risultati, meno offerte sbagliate. Apri l'app per i dettagli.",
+    "1.5": "Novità: offerte eBay, importazione della lista Amazon e ricerca più completa. Apri l'app per i dettagli.",
+    "1.6": "Novità: link Amazon corti, e quando un prodotto non ha prezzi ora vedi il perché. Apri l'app per i dettagli.",
+    "1.7": "Novità: ti avviso quando un prodotto della lista costa meno del solito su Amazon. Apri l'app per i dettagli.",
+    "1.8": "Novità: sezione Codici, con i codici sconto confermati dei negozi. Apri l'app per i dettagli.",
 }
 
 
@@ -27,8 +22,8 @@ async def announce_version():
     """Una sola notifica per versione a chi ha le notifiche attive. Il server ricorda di averla mandata."""
     if db.meta_get("announced_version") == APP_VERSION:
         return
-    title, body = UPDATE_PUSH.get(APP_VERSION, (f"Cacciaprezzi aggiornata alla versione {APP_VERSION}",
-                                                 "Apri l'app per scoprire le novità."))
+    title = f"Nuova Versione {APP_VERSION}"
+    body = UPDATE_PUSH.get(APP_VERSION, "Apri l'app per scoprire le novità.")
     sent = 0
     for uid in db.sub_users():
         sent += await push.send(uid, title, body, "/")

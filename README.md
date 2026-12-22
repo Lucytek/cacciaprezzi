@@ -123,7 +123,7 @@ I dati restano in `data/` (database e chiavi delle notifiche), che non fa parte 
 | `static/js/` | Codice dell'interfaccia, un file per schermata o argomento; `base.js` va per primo e `app.js` per ultimo |
 | `tools/make_icons.py` | Genera le icone dell'app |
 
-A ogni nuova versione aggiorna `APP_VERSION` in `app/config.py` e, in `static/index.html`, testi e data della finestra `#notes`: compare una volta a ogni utente.
+A ogni nuova versione aggiorna `APP_VERSION` in `app/config.py` e, in `static/index.html`, testi e data della finestra `#notes`: compare una volta a ogni utente. Il testo della notifica di aggiornamento si scrive in `UPDATE_PUSH` (`app/scheduler.py`) e parte da sola al riavvio del servizio.
 
 Quando modifichi un file in `static/`, aumenta il numero `?v=` in `index.html` e quello in `sw.js`: i telefoni scaricano così la versione nuova.
 
